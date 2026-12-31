@@ -13,11 +13,6 @@ from .inventory import router as inventory_router
 from .observability import install
 from .public import router
 
-try:
-    from .catalog_and_sales import router as catalog_sales_router
-except ImportError:
-    from backend.catalog_and_sales import router as catalog_sales_router
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,7 +20,10 @@ async def lifespan(app: FastAPI):
     engine().dispose()
 
 
-app = FastAPI(title="Construction CRM", lifespan=lifespan)
+app = FastAPI(title="Niagara Residence CRM", lifespan=lifespan)
+
+# Registered before CORS so that CORS stays the outermost layer.
+install(app)
 
 app.add_middleware(
     CORSMiddleware,
@@ -35,14 +33,11 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-Company-Id"],
 )
 
-install(app)
-
 app.include_router(router)
 app.include_router(catalog_router)
 app.include_router(auth_router)
 app.include_router(crm_router)
 app.include_router(inventory_router)
-app.include_router(catalog_sales_router)
 
 
 @app.get("/health")

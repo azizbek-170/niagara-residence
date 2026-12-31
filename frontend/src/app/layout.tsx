@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CRM Qurilish",
-  description: "Qurilish va xonadonlar sotuvi CRM tizimi",
+  title: "Niagara Residence",
+  description: "Niagara Residence: xonadon tanlash va sotuv CRM tizimi",
 };
 
 export default function RootLayout({

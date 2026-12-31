@@ -6,11 +6,11 @@ import {
   ApartmentUnit,
   BUILDINGS,
   FLOORS,
-  STATUS_LABEL,
-  formatUzs,
 } from "../../shared/demo-apartments";
 import { FloorPlan } from "./FloorPlan";
-import { LandingInquiry, LeadForm, SubmitResult } from "./LeadForm";
+import { useI18n } from "./i18n";
+import { SITE } from "./site";
+import { LeadForm } from "./LeadForm";
 import s from "./landing.module.css";
 
 export interface Filters {
@@ -43,17 +43,19 @@ const STATUS_CLASS: Record<ApartmentStatus, string> = {
 };
 
 function StatusChip({ status }: { status: ApartmentStatus }) {
-  return <span className={`${s.status} ${STATUS_CLASS[status]}`}>{STATUS_LABEL[status]}</span>;
+  const { t } = useI18n();
+  return <span className={`${s.status} ${STATUS_CLASS[status]}`}>{t.status[status]}</span>;
 }
 
 export function Specs({ apartment }: { apartment: ApartmentUnit }) {
+  const { t } = useI18n();
   const rows: [string, React.ReactNode][] = [
-    ["Xonadon raqami", apartment.number],
-    ["Maydoni", `${apartment.areaM2} m²`],
-    ["Xonalar", apartment.rooms],
-    ["Blok, qavat", `${apartment.buildingName}, ${apartment.floor}`],
-    ["Narxi (demo)", formatUzs(apartment.priceUzs)],
-    ["Holati", <StatusChip key="status" status={apartment.status} />],
+    [t.spec.number, apartment.number],
+    [t.spec.area, `${apartment.areaM2} m²`],
+    [t.spec.rooms, apartment.rooms],
+    [t.spec.place, `${t.block(apartment.buildingIndex)}, ${apartment.floor}`],
+    [SITE.demoPrices ? t.spec.demoPrice : t.spec.price, t.money(apartment.priceUzs)],
+    [t.spec.status, <StatusChip key="status" status={apartment.status} />],
   ];
   return (
     <dl className={s.specs}>
@@ -74,7 +76,6 @@ export function ApartmentPicker({
   favorites,
   onToggleFavorite,
   onView3d,
-  onSubmit,
   openId,
   onOpen,
 }: {
@@ -84,10 +85,10 @@ export function ApartmentPicker({
   favorites: string[];
   onToggleFavorite: (id: string) => void;
   onView3d: (id: string) => void;
-  onSubmit: (lead: LandingInquiry) => SubmitResult;
   openId: string | null;
   onOpen: (id: string | null) => void;
 }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(PAGE);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const opened = apartments.find((a) => a.id === openId);
@@ -117,24 +118,24 @@ export function ApartmentPicker({
   return (
     <section id="apartments" className={s.section} aria-labelledby="apartments-title">
       <h2 id="apartments-title" className={s.title}>
-        Xonadon tanlash
+        {t.picker.title}
       </h2>
 
       <div className={s.filters}>
         <label className={s.filterBox}>
-          <span>Blok</span>
+          <span>{t.picker.block}</span>
           <select value={filters.building} onChange={(e) => update({ building: Number(e.target.value) })}>
-            <option value={0}>Barcha bloklar</option>
+            <option value={0}>{t.picker.allBlocks}</option>
             {BUILDINGS.map((name, i) => (
               <option key={name} value={i + 1}>
-                {name}
+                {t.block(i + 1)}
               </option>
             ))}
           </select>
         </label>
 
         <fieldset className={s.filterBox}>
-          <legend>Xonalar</legend>
+          <legend>{t.picker.rooms}</legend>
           <div className={s.roomButtons}>
             {[2, 3, 4].map((n) => (
               <button
@@ -156,10 +157,10 @@ export function ApartmentPicker({
         </fieldset>
 
         <fieldset className={s.filterBox}>
-          <legend>Qavat</legend>
+          <legend>{t.picker.floor}</legend>
           <div className={s.range}>
             <select
-              aria-label="Qavat, dan"
+              aria-label={t.picker.floorFrom}
               value={filters.floorFrom}
               onChange={(e) => {
                 const value = Number(e.target.value);
@@ -168,12 +169,12 @@ export function ApartmentPicker({
             >
               {FLOORS.map((f) => (
                 <option key={f} value={f}>
-                  {f} dan
+                  {t.picker.from(f)}
                 </option>
               ))}
             </select>
             <select
-              aria-label="Qavat, gacha"
+              aria-label={t.picker.floorTo}
               value={filters.floorTo}
               onChange={(e) => {
                 const value = Number(e.target.value);
@@ -182,7 +183,7 @@ export function ApartmentPicker({
             >
               {FLOORS.map((f) => (
                 <option key={f} value={f}>
-                  {f} gacha
+                  {t.picker.to(f)}
                 </option>
               ))}
             </select>
@@ -190,21 +191,21 @@ export function ApartmentPicker({
         </fieldset>
 
         <fieldset className={s.filterBox}>
-          <legend>Maydon, m²</legend>
+          <legend>{t.picker.area}</legend>
           <div className={s.range}>
             <input
               type="number"
               inputMode="numeric"
-              aria-label="Maydon, dan"
-              placeholder="dan"
+              aria-label={t.picker.areaFrom}
+              placeholder={t.picker.fromShort}
               value={filters.areaFrom}
               onChange={(e) => update({ areaFrom: e.target.value })}
             />
             <input
               type="number"
               inputMode="numeric"
-              aria-label="Maydon, gacha"
-              placeholder="gacha"
+              aria-label={t.picker.areaTo}
+              placeholder={t.picker.toShort}
               value={filters.areaTo}
               onChange={(e) => update({ areaTo: e.target.value })}
             />
@@ -220,7 +221,7 @@ export function ApartmentPicker({
                 aria-pressed={filters.status === status}
                 onClick={() => update({ status })}
               >
-                {status === "all" ? "Hammasi" : STATUS_LABEL[status]}
+                {status === "all" ? t.picker.all : t.status[status]}
               </button>
             ))}
             <button
@@ -228,20 +229,20 @@ export function ApartmentPicker({
               aria-pressed={filters.onlyFavorites}
               onClick={() => update({ onlyFavorites: !filters.onlyFavorites })}
             >
-              ♥ Saqlanganlar
+              ♥ {t.picker.saved}
             </button>
           </div>
           <button type="button" className={s.outlineButton} onClick={() => update(EMPTY_FILTERS)}>
-            Filtrni tozalash
+            {t.picker.clear}
           </button>
           <p className={s.found} aria-live="polite">
-            Topildi: {found.length} ta
+            {t.picker.found(found.length)}
           </p>
         </div>
       </div>
 
       {found.length === 0 ? (
-        <p className={s.empty}>Bu shartlarga mos xonadon yo‘q. Filtrni tozalab ko‘ring.</p>
+        <p className={s.empty}>{t.picker.empty}</p>
       ) : (
         <ul className={s.cards}>
           {found.slice(0, visible).map((a) => (
@@ -250,7 +251,7 @@ export function ApartmentPicker({
                 type="button"
                 className={s.heart}
                 aria-pressed={favorites.includes(a.id)}
-                aria-label={`№${a.number} xonadonni saqlash`}
+                aria-label={t.picker.save(a.number)}
                 onClick={() => onToggleFavorite(a.id)}
               >
                 {favorites.includes(a.id) ? "♥" : "♡"}
@@ -258,7 +259,8 @@ export function ApartmentPicker({
               <FloorPlan rooms={a.rooms} mirrored={a.id.endsWith("-2")} className={s.plan} />
               <Specs apartment={a} />
               <button type="button" className={s.outlineButton} onClick={() => onOpen(a.id)}>
-                Batafsil<span className={s.srOnly}> — №{a.number}</span>
+                {t.picker.details}
+                <span className={s.srOnly}> — №{a.number}</span>
               </button>
             </li>
           ))}
@@ -267,14 +269,14 @@ export function ApartmentPicker({
 
       {found.length > visible && (
         <button type="button" className={s.moreButton} onClick={() => setVisible(visible + PAGE)}>
-          Yana ko‘rsatish ({found.length - visible})
+          {t.picker.more(found.length - visible)}
         </button>
       )}
 
       <dialog
         ref={dialogRef}
         className={s.dialog}
-        aria-label="Xonadon tafsilotlari"
+        aria-label={t.picker.dialog}
         onClose={() => onOpen(null)}
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
@@ -284,16 +286,16 @@ export function ApartmentPicker({
           <div className={s.dialogBody}>
             <header className={s.dialogHeader}>
               <h3>
-                {opened.buildingName}, {opened.floor}-qavat, №{opened.number}
+                {t.picker.heading(t.block(opened.buildingIndex), opened.floor, opened.number)}
               </h3>
               <button type="button" className={s.outlineButton} onClick={() => dialogRef.current?.close()}>
-                Yopish
+                {t.picker.close}
               </button>
             </header>
             <div className={s.dialogGrid}>
               <div>
                 <FloorPlan rooms={opened.rooms} mirrored={opened.id.endsWith("-2")} className={s.planLarge} />
-                <p className={s.hint}>Konsept sxema, rasmiy texnik reja emas. {opened.interiorSummary}</p>
+                <p className={s.hint}>{t.picker.planNote}</p>
                 <Specs apartment={opened} />
                 <button
                   type="button"
@@ -304,16 +306,16 @@ export function ApartmentPicker({
                     onView3d(id);
                   }}
                 >
-                  3D maketda ko‘rish
+                  {t.picker.view3d}
                 </button>
               </div>
               <div>
                 {opened.status === "sold" ? (
-                  <p className={s.empty}>Bu xonadon sotilgan. Boshqasini tanlang.</p>
+                  <p className={s.empty}>{t.picker.sold}</p>
                 ) : (
                   <>
-                    <p className={s.hint}>Shu xonadon bo‘yicha ariza qoldiring.</p>
-                    <LeadForm key={opened.id} apartment={opened} onSubmit={onSubmit} stacked />
+                    <p className={s.hint}>{t.picker.request}</p>
+                    <LeadForm key={opened.id} apartment={opened} stacked />
                   </>
                 )}
               </div>

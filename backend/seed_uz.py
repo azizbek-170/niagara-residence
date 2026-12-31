@@ -1,4 +1,4 @@
-"""Qurilish CRM bazasini o'zbekcha test foydalanuvchilar va ma'lumotlar bilan to'ldirish."""
+"""Niagara Residence CRM bazasini o'zbekcha test foydalanuvchilar va ma'lumotlar bilan to'ldirish."""
 
 TEST_USERS = [
     {
@@ -80,7 +80,7 @@ CATALOG_ITEMS_UZ = [
 
 DEALS_UZ = [
     {
-        "title": "Yangiobod turar joy majmuasi — 1-blok poydevor materiallari",
+        "title": "Niagara Residence turar joy majmuasi — 1-blok poydevor materiallari",
         "client_name": "«Baraka Qurilish Invest» MCHJ",
         "stage": "negotiation",
         "amount": 184500000.0,

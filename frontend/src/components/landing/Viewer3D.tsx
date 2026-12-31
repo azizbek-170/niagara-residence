@@ -2,17 +2,23 @@
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import { ApartmentUnit, BUILDINGS, FLOORS, STATUS_LABEL } from "../../shared/demo-apartments";
+import { ApartmentUnit, BUILDINGS, FLOORS } from "../../shared/demo-apartments";
 import { Specs } from "./ApartmentPicker";
 import type { ViewMode3D } from "./complexStage";
 import { FloorPlan } from "./FloorPlan";
+import { useI18n } from "./i18n";
 import { RENDER } from "./site";
 import s from "./landing.module.css";
+
+function Loading() {
+  const { t } = useI18n();
+  return <p className={s.empty}>{t.viewer.loading}</p>;
+}
 
 // three.js faqat kerak bo‘lganda yuklanadi.
 const ResidenceThreeScene = dynamic(
   () => import("../../ResidenceThreeScene").then((m) => m.ResidenceThreeScene),
-  { ssr: false, loading: () => <p className={s.empty}>3D maket yuklanmoqda…</p> },
+  { ssr: false, loading: () => <Loading /> },
 );
 
 const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -47,6 +53,7 @@ export function Viewer3D({
   onMode: (mode: ViewMode3D) => void;
   onOpen: (id: string) => void;
 }) {
+  const { t } = useI18n();
   const reducedMotion = useSyncExternalStore(
     subscribeMotion,
     () => window.matchMedia(MOTION_QUERY).matches,
@@ -87,15 +94,13 @@ export function Viewer3D({
   return (
     <section id="maket" className={s.section} aria-labelledby="maket-title">
       <h2 id="maket-title" className={s.title}>
-        3D maket
+        {t.viewer.title}
       </h2>
-      <p className={s.viewerHint}>
-        Binoni, keyin xonadonni bosing. Maketni sichqoncha yoki barmoq bilan aylantiring.
-      </p>
+      <p className={s.viewerHint}>{t.viewer.hint}</p>
 
       <div className={`${s.chips} ${s.viewerTabs}`}>
         <button type="button" aria-pressed={mode === "complex"} onClick={() => onMode("complex")}>
-          Butun majmua
+          {t.viewer.whole}
         </button>
         {BUILDINGS.map((name, i) => (
           <button
@@ -104,7 +109,7 @@ export function Viewer3D({
             aria-pressed={mode !== "complex" && building === i + 1}
             onClick={() => pickBlock(i + 1)}
           >
-            {name}
+            {t.block(i + 1)}
           </button>
         ))}
       </div>
@@ -114,8 +119,8 @@ export function Viewer3D({
           {!webgl ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={RENDER} alt="Majmuaning konsept renderi" />
-              <p className={s.empty}>Qurilmangiz 3D ni qo‘llamaydi. Tanlovni yon paneldan qiling.</p>
+              <img src={RENDER} alt={t.viewer.fallbackAlt} />
+              <p className={s.empty}>{t.viewer.noWebgl}</p>
             </>
           ) : near ? (
             <ResidenceThreeScene
@@ -127,13 +132,13 @@ export function Viewer3D({
             />
           ) : null}
           {mode !== "complex" && (
-            <div className={s.floorRail} role="group" aria-label="Qavat">
+            <div className={s.floorRail} role="group" aria-label={t.viewer.floorGroup}>
               {[...FLOORS].reverse().map((f) => (
                 <button
                   key={f}
                   type="button"
                   aria-pressed={floor === f}
-                  aria-label={`${f}-qavat`}
+                  aria-label={t.viewer.floor(f)}
                   onClick={() => onSelect(`apt-${building}-${f}-${selected.id.endsWith("-2") ? 2 : 1}`)}
                 >
                   {f}
@@ -146,15 +151,16 @@ export function Viewer3D({
         <aside className={s.unitPanel} aria-live="polite">
           {mode === "complex" ? (
             <>
-              <h3>Blokni tanlang</h3>
+              <h3>{t.viewer.chooseBlock}</h3>
               <ul className={s.blockList}>
                 {BUILDINGS.map((name, i) => (
                   <li key={name}>
                     <button type="button" onClick={() => pickBlock(i + 1)}>
-                      <span>{name}</span>
+                      <span>{t.block(i + 1)}</span>
                       <span>
-                        {apartments.filter((a) => a.buildingIndex === i + 1 && a.status === "available").length} ta
-                        bo‘sh
+                        {t.viewer.free(
+                          apartments.filter((a) => a.buildingIndex === i + 1 && a.status === "available").length,
+                        )}
                       </span>
                     </button>
                   </li>
@@ -164,12 +170,12 @@ export function Viewer3D({
           ) : (
             <>
               <h3>
-                {selected.buildingName}, {floor}-qavat
+                {t.block(building)}, {t.viewer.floor(floor)}
               </h3>
               <div className={s.chips}>
                 {neighbours.map((a) => (
                   <button key={a.id} type="button" aria-pressed={a.id === selected.id} onClick={() => onSelect(a.id)}>
-                    №{a.number} · {STATUS_LABEL[a.status]}
+                    №{a.number} · {t.status[a.status]}
                   </button>
                 ))}
               </div>
@@ -180,10 +186,10 @@ export function Viewer3D({
                 className={s.outlineButton}
                 onClick={() => onMode(mode === "inside" ? "block" : "inside")}
               >
-                {mode === "inside" ? "Tashqi ko‘rinish" : "Ichini ko‘rish"}
+                {mode === "inside" ? t.viewer.outside : t.viewer.inside}
               </button>
               <button type="button" className={s.solidButton} onClick={() => onOpen(selected.id)}>
-                {selected.status === "sold" ? "Batafsil" : "Ariza qoldirish"}
+                {selected.status === "sold" ? t.viewer.details : t.viewer.apply}
               </button>
             </>
           )}
@@ -191,10 +197,10 @@ export function Viewer3D({
       </div>
 
       <p className={s.legend}>
-        <span className={s.legendAvailable}>Bo‘sh</span>
-        <span className={s.legendReserved}>Bron</span>
-        <span className={s.legendSold}>Sotilgan</span>
-        <span>Konsept maket: rasmiy loyiha chizmasi emas.</span>
+        <span className={s.legendAvailable}>{t.status.available}</span>
+        <span className={s.legendReserved}>{t.status.reserved}</span>
+        <span className={s.legendSold}>{t.status.sold}</span>
+        <span>{t.viewer.note}</span>
       </p>
     </section>
   );

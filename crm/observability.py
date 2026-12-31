@@ -18,7 +18,19 @@ def install(app):
     async def requests(request, call_next):
         request.state.request_id = uuid4().hex
         started = perf_counter()
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            # Answered here, inside the CORS layer, so the browser can read the error.
+            logger.error(
+                "unhandled_error request_id=%s type=%s",
+                request.state.request_id,
+                type(exc).__name__,
+            )
+            response = JSONResponse(
+                status_code=500,
+                content={"detail": "Ichki xato", "request_id": request.state.request_id},
+            )
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
         route = request.scope.get("route")
@@ -46,14 +58,4 @@ def install(app):
                     for error in exc.errors()
                 ]
             },
-        )
-
-    @app.exception_handler(Exception)
-    async def unexpected(request, exc):
-        request_id = getattr(request.state, "request_id", "unknown")
-        logger.error(
-            "unhandled_error request_id=%s type=%s", request_id, type(exc).__name__
-        )
-        return JSONResponse(
-            status_code=500, content={"detail": "Ichki xato", "request_id": request_id}
         )

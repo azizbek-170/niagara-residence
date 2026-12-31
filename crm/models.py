@@ -49,6 +49,9 @@ class Apartment(SQLModel, table=True):
     rooms: int
     price_uzs: int = Field(sa_column=Column(BigInteger, nullable=False))
     availability: str = Field(default="available", max_length=20)
+    block: int | None = None
+    floor: int | None = None
+    area_m2: float | None = None
 
 
 class Lead(SQLModel, table=True):
@@ -64,7 +67,8 @@ class Lead(SQLModel, table=True):
     )
     id: int | None = Field(default=None, primary_key=True)
     company_id: int = Field(foreign_key="companies.id", index=True)
-    apartment_id: int = Field(index=True)
+    # Empty for a general call-back request that is not about one apartment.
+    apartment_id: int | None = Field(default=None, index=True)
     full_name: str = Field(max_length=80)
     phone: str = Field(max_length=13)
     stage: str = Field(default="new", max_length=20)

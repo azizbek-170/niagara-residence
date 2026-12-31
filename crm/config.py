@@ -18,6 +18,8 @@ class Settings(BaseSettings):
             raise ValueError("Use PostgreSQL with psycopg")
         if len(self.jwt_secret.get_secret_value()) < 40:
             raise ValueError("JWT_SECRET needs at least 40 random characters")
+        if self.jwt_secret.get_secret_value().startswith("REPLACE"):
+            raise ValueError("JWT_SECRET is still the example value")
         if self.environment == "production" and any(
             not s.startswith("https://") for s in self.cors_origins
         ):

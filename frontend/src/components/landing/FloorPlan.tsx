@@ -1,4 +1,8 @@
+"use client";
+
 // Xonalar soniga qarab chiziladigan konsept sxema (texnik reja emas).
+import { useI18n } from "./i18n";
+
 type Room = [x: number, y: number, w: number, h: number, label: string];
 
 // 2D sxema va 3D ichki ko‘rinish bitta rejadan chiziladi.
@@ -38,13 +42,14 @@ export function FloorPlan({
   mirrored?: boolean;
   className?: string;
 }) {
+  const { t } = useI18n();
   const plan = PLANS[rooms] ?? PLANS[2];
   return (
     <svg
       viewBox="0 0 200 150"
       className={className}
       role="img"
-      aria-label={`${rooms} xonali xonadonning konsept sxemasi`}
+      aria-label={t.planAlt(rooms)}
     >
       {plan.map(([x, y, w, h, label], i) => {
         const left = mirrored ? 200 - x - w : x;
@@ -55,7 +60,7 @@ export function FloorPlan({
               <line x1={left + w * 0.25} x2={left + w * 0.75} y1="10" y2="10" stroke="#D0AD6B" strokeWidth="4" />
             )}
             <text x={left + w / 2} y={y + h / 2 + 3} textAnchor="middle" fontSize="8" fill="#6E4A55">
-              {label}
+              {t.room[label]}
             </text>
           </g>
         );

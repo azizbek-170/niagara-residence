@@ -1,4 +1,4 @@
-# Construction CRM — 20-dars, 3-nashr
+# Niagara Residence CRM — 20-dars, 3-nashr
 Python 3.11; PyCharm Terminal: uv sync --locked. .env.example nusxasini .env qiling.
 19: uv run python -m crm.setup_database (admin DSN faqat shu buyruqqa).
 19+: uv run alembic upgrade head. Faqat bo‘sh sintetik DB: uv run python -m crm.seed.

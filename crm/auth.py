@@ -3,7 +3,7 @@ from typing import Annotated
 from uuid import uuid4
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pwdlib import PasswordHash
 from pydantic import BaseModel, Field, SecretStr
@@ -12,7 +12,8 @@ from sqlmodel import select
 from .config import settings
 from .db import SessionDep
 from .identity import RefreshSession, User
-from .models import now
+from .models import Company, now
+from .ratelimit import client_ip, limit
 
 passwords = PasswordHash.recommended()
 dummy_hash = passwords.hash("not-a-user-password")
@@ -25,7 +26,7 @@ def issue(user, *, expires=None):
         {
             "sub": str(user.id),
             "ver": user.credential_version,
-            "iss": "construction-crm",
+            "iss": "niagara-residence",
             "aud": "crm-api",
             "jti": uuid4().hex,
             "iat": now(),
@@ -47,7 +48,7 @@ def make_refresh(user: User, login_session: RefreshSession) -> str:
             "sid": login_session.id,
             "gen": login_session.generation,
             "ver": user.credential_version,
-            "iss": "construction-crm",
+            "iss": "niagara-residence",
             "aud": "crm-refresh",
             "iat": now(),
             "exp": login_session.expires_at,
@@ -64,7 +65,7 @@ def decode_refresh(token: str) -> dict:
             settings().jwt_secret.get_secret_value(),
             algorithms=["HS256"],
             audience="crm-refresh",
-            issuer="construction-crm",
+            issuer="niagara-residence",
             options={"require": ["sub", "sid", "gen", "ver", "iat", "exp", "iss", "aud"]},
         )
         if (
@@ -100,7 +101,7 @@ def current_user(token: Annotated[str, Depends(oauth)], session: SessionDep) -> 
             settings().jwt_secret.get_secret_value(),
             algorithms=["HS256"],
             audience="crm-api",
-            issuer="construction-crm",
+            issuer="niagara-residence",
             options={"require": ["sub", "exp", "iat", "iss", "aud", "jti", "ver"]},
         )
         user = session.get(User, int(claims["sub"]))
@@ -130,8 +131,10 @@ def require_permission(permission: str):
 
 
 @router.get("/me")
-def me(user: UserDep):
+def me(user: UserDep, session: SessionDep):
+    company = session.get(Company, user.company_id)
     return {
+        "company": {"slug": company.slug, "name": company.name},
         "id": user.id,
         "username": user.username,
         "role": user.role,
@@ -151,8 +154,14 @@ WriterDep = Annotated[User, Depends(require_write)]
 
 @router.post("/login")
 def login(
-    form: Annotated[OAuth2PasswordRequestForm, Depends()], session: SessionDep, response: Response
+    form: Annotated[OAuth2PasswordRequestForm, Depends()],
+    session: SessionDep,
+    response: Response,
+    request: Request,
 ):
+    ip = client_ip(request)
+    limit(f"login-ip:{ip}", 30, 300)
+    limit(f"login:{ip}:{form.username.lower()[:80]}", 10, 300)
     user = session.exec(select(User).where(User.username == form.username.lower())).first()
     if not 1 <= len(form.password) <= 128 or len(form.username) > 80:
         raise unauthorized()
@@ -199,6 +208,16 @@ def refresh(data: RefreshRequest, session: SessionDep, response: Response):
     response.headers["Cache-Control"] = "no-store"
     response.headers["Pragma"] = "no-cache"
     return pair
+
+
+@router.post("/logout", status_code=204)
+def logout(data: RefreshRequest, session: SessionDep):
+    claims = decode_refresh(data.refresh_token.get_secret_value())
+    login_session = session.get(RefreshSession, claims["sid"])
+    if login_session is not None and login_session.user_id == int(claims["sub"]):
+        login_session.revoked = True
+        session.add(login_session)
+        session.commit()
 
 
 @router.post("/logout-all", status_code=204)

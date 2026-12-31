@@ -1,395 +1,232 @@
-export interface LoginResponse {
-  access_token: string;
-  refresh_token: string;
-  token_type?: string;
-}
+// Barcha server so‘rovlari shu faylda.
+export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8001";
+export const COMPANY_SLUG = process.env.NEXT_PUBLIC_COMPANY_SLUG ?? "niagara-residence";
 
-export interface CurrentUser {
+export type Role = "admin" | "seller" | "viewer";
+export type Stage = "new" | "contacted" | "viewing" | "won" | "lost";
+export type Availability = "available" | "reserved" | "sold";
+
+export interface ServerApartment {
   id: number;
-  username: string;
-  role: "admin" | "seller" | "viewer" | string;
-  company_id: number;
-  permissions: string[];
-}
-
-export interface CatalogItem {
-  id: number;
-  sku: string;
-  name: string;
-  category: string;
-  unit: string;
-  unit_price: number;
-  stock_qty: number;
-  is_active: boolean;
-}
-
-export interface DealItem {
-  id: number;
-  title: string;
-  client_name: string;
-  stage: "lead" | "proposal" | "negotiation" | "won" | "lost";
-  amount: number;
-  note?: string;
-  closed_at?: string | null;
-  phone?: string;
-  unit_code?: string;
-  created_at?: string;
-}
-
-export interface AuditLogItem {
-  id: number;
-  actor_email: string;
-  action: string;
-  entity_type: string;
-  entity_id: string;
-  summary: string;
-  created_at: string;
-}
-
-export type UnitStatus = "available" | "reserved" | "sold";
-
-export interface ApartmentUnit {
-  id: string;
-  buildingId: string;
-  buildingName: string;
-  floor: number;
+  complex_id: number;
   number: string;
   rooms: number;
-  areaSqm: number;
-  priceUzs: number;
-  status: UnitStatus;
-  orientation: string;
-  ceilingHeight: string;
-  planHighlights: string[];
+  price_uzs: number;
+  availability: Availability;
+  block: number | null;
+  floor: number | null;
+  area_m2: number | null;
 }
 
-export interface PublicLeadPayload {
+export interface Lead {
+  id: number;
+  stage: Stage;
   full_name: string;
   phone: string;
-  unit_id: string;
-  unit_label: string;
-  comment?: string;
-  company_slug: string;
-  idempotency_key: string;
+  apartment_id: number | null;
+  version: number;
+  source: string;
+  created_at: string;
+  apartment: ServerApartment | null;
 }
 
-export interface PublicLeadResult {
-  id: string;
-  mode: "api" | "demo-local";
-  message: string;
+export interface LeadEvent {
+  type: "created" | "stage" | "note";
+  at: string;
+  author: string | null;
+  text: string;
+}
+
+export interface Stats {
+  generated_at: string;
+  days: number;
+  total: number;
+  demo: number;
+  by_day: { date: string; count: number }[];
+  stages: Record<Stage, number>;
+  apartments: Record<Availability, number>;
+}
+
+export interface AuditRow {
+  id: number;
+  actor: string | null;
+  action: string;
+  resource_id: number;
   created_at: string;
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8001";
+export interface Me {
+  id: number;
+  username: string;
+  role: Role;
+  permissions: string[];
+  company: { slug: string; name: string };
+}
+
+interface TokenPair {
+  access_token: string;
+  refresh_token: string;
+}
+
+export class ApiError extends Error {
+  status: number; // 0 — serverga ulanib bo‘lmadi
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : "Kutilmagan xato yuz berdi.";
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (typeof init.body === "string") headers.set("Content-Type", "application/json");
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError(0, "Serverga ulanib bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.");
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const message =
+      typeof body?.detail === "string"
+        ? body.detail
+        : response.status === 422
+          ? "Kiritilgan ma’lumot noto‘g‘ri."
+          : `Server xatosi (${response.status}).`;
+    throw new ApiError(response.status, message);
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+/* ---------- Sessiya ---------- */
 
 const ACCESS_KEY = "crm_access_token";
 const REFRESH_KEY = "crm_refresh_token";
-const COMPANY_SLUG_KEY = "crm_company_slug";
-const DEMO_LEADS_KEY = "crm_demo_public_leads_v1";
-
-export const DEFAULT_COMPANY_SLUG = "ozod-demo";
+const sessionListeners = new Set<() => void>();
 
 export const tokenStorage = {
-  getAccess: () =>
-    typeof window !== "undefined" ? localStorage.getItem(ACCESS_KEY) : null,
-  getRefresh: () =>
-    typeof window !== "undefined" ? localStorage.getItem(REFRESH_KEY) : null,
-  getCompanySlug: () =>
-    typeof window !== "undefined"
-      ? localStorage.getItem(COMPANY_SLUG_KEY) || DEFAULT_COMPANY_SLUG
-      : DEFAULT_COMPANY_SLUG,
-  setCompanySlug: (slug: string) => {
-    if (typeof window === "undefined") return;
-    localStorage.setItem(COMPANY_SLUG_KEY, slug.trim() || DEFAULT_COMPANY_SLUG);
-  },
-  setTokens: (access: string, refresh?: string) => {
-    if (typeof window === "undefined") return;
-    localStorage.setItem(ACCESS_KEY, access);
-    if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
+  getAccess: () => (typeof window === "undefined" ? null : localStorage.getItem(ACCESS_KEY)),
+  getRefresh: () => (typeof window === "undefined" ? null : localStorage.getItem(REFRESH_KEY)),
+  set: (pair: TokenPair) => {
+    localStorage.setItem(ACCESS_KEY, pair.access_token);
+    localStorage.setItem(REFRESH_KEY, pair.refresh_token);
   },
   clear: () => {
-    if (typeof window === "undefined") return;
     localStorage.removeItem(ACCESS_KEY);
     localStorage.removeItem(REFRESH_KEY);
   },
 };
 
-async function refreshAccessToken(): Promise<string | null> {
-  const refreshToken = tokenStorage.getRefresh();
-  if (!refreshToken) return null;
-
-  const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refresh_token: refreshToken }),
-  });
-
-  if (!res.ok) {
-    tokenStorage.clear();
-    return null;
-  }
-
-  const data: LoginResponse = await res.json();
-  tokenStorage.setTokens(data.access_token, data.refresh_token);
-  return data.access_token;
+// Sessiya tugaganda CRM login oynasiga qaytadi.
+export function onSessionEnd(listener: () => void) {
+  sessionListeners.add(listener);
+  return () => void sessionListeners.delete(listener);
 }
 
-export async function apiRequest<T>(
-  path: string,
-  init: RequestInit = {},
-  retryOnAuth = true
-): Promise<T> {
-  const headers = new Headers(init.headers);
-  if (!headers.has("Content-Type") && init.body && !(init.body instanceof URLSearchParams)) {
-    headers.set("Content-Type", "application/json");
-  }
-
-  const companySlug = tokenStorage.getCompanySlug();
-  if (companySlug && !headers.has("X-Company-Id")) {
-    headers.set("X-Company-Id", companySlug);
-  }
-
-  const accessToken = tokenStorage.getAccess();
-  if (accessToken) {
-    headers.set("Authorization", `Bearer ${accessToken}`);
-  }
-
-  const response = await fetch(`${API_BASE}${path}`, { ...init, headers });
-
-  if (response.status === 401 && retryOnAuth) {
-    const nextToken = await refreshAccessToken();
-    if (nextToken) {
-      return apiRequest<T>(path, init, false);
-    }
-  }
-
-  if (!response.ok) {
-    let detail = "";
-    try {
-      const parsed = await response.json();
-      detail = parsed?.detail ? String(parsed.detail) : JSON.stringify(parsed);
-    } catch {
-      detail = await response.text();
-    }
-    throw new Error(detail || `API xatosi: ${response.status}`);
-  }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return response.json() as Promise<T>;
+function endSession() {
+  tokenStorage.clear();
+  sessionListeners.forEach((listener) => listener());
 }
 
-// 4 bino, 7 qavatli sintetik demo ssenariy generatori
-export function generateDemoComplexUnits(): ApartmentUnit[] {
-  const buildings = [
-    { id: "B1", name: "A-Blok (Sharqiy)", basePrice: 11200000, orientation: "Janubi-Sharq" },
-    { id: "B2", name: "B-Blok (Markaziy)", basePrice: 11800000, orientation: "Janub" },
-    { id: "B3", name: "C-Blok (Bog‘ tomon)", basePrice: 12100000, orientation: "Janubi-G‘arb" },
-    { id: "B4", name: "D-Blok (Pano)", basePrice: 12500000, orientation: "G‘arb" },
-  ];
-
-  const floorTemplates = [
-    { rooms: 1, area: 44.5, highlights: ["Oshxona-studiya 18.2 m²", "Panoramali lodjiya", "Kirish garderopli"] },
-    { rooms: 2, area: 68.0, highlights: ["2 ta alohida yotoqxona", "Keng mehmonxona 22 m²", "2 ta sanuzel"] },
-    { rooms: 3, area: 94.5, highlights: ["Master-yotoqxona", "Yorug‘ burchak derazalar", "Alohida kir yuvish xonasi"] },
-    { rooms: 2, area: 72.4, highlights: ["Hovli manzarasi", "Keng oshxona 15.5 m²", "Shovqin izolyatsiyasi"] },
-  ];
-
-  const units: ApartmentUnit[] = [];
-
-  buildings.forEach((b, bIdx) => {
-    for (let floor = 1; floor <= 7; floor++) {
-      floorTemplates.forEach((tpl, uIdx) => {
-        const unitIndexOnFloor = uIdx + 1;
-        const unitNumber = `${bIdx + 1}-${floor}0${unitIndexOnFloor}`;
-        const seedHash = (bIdx * 31 + floor * 17 + unitIndexOnFloor * 13) % 10;
-        let status: UnitStatus = "available";
-        if (seedHash === 1 || seedHash === 6) status = "sold";
-        else if (seedHash === 3 || seedHash === 8) status = "reserved";
-
-        const floorPremium = 1 + (floor - 1) * 0.015;
-        const priceUzs = Math.round((tpl.area * b.basePrice * floorPremium) / 100000) * 100000;
-
-        units.push({
-          id: `${b.id}-F${floor}-U${unitIndexOnFloor}`,
-          buildingId: b.id,
-          buildingName: b.name,
-          floor,
-          number: unitNumber,
-          rooms: tpl.rooms,
-          areaSqm: tpl.area,
-          priceUzs,
-          status,
-          orientation: b.orientation,
-          ceilingHeight: "3.10 m",
-          planHighlights: tpl.highlights,
-        });
-      });
-    }
-  });
-
-  return units;
-}
-
-export function getDemoStoredLeads(companySlug: string): DealItem[] {
-  if (typeof window === "undefined") return [];
+async function rotate(staleAccess: string | null): Promise<boolean> {
+  // Boshqa so‘rov yoki oyna allaqachon yangilagan bo‘lsa, shuni ishlatamiz.
+  const access = tokenStorage.getAccess();
+  if (access && access !== staleAccess) return true;
+  const refresh = tokenStorage.getRefresh();
+  if (!refresh) return false;
   try {
-    const raw = localStorage.getItem(DEMO_LEADS_KEY);
-    if (!raw) return [];
-    const all: Array<DealItem & { company_slug: string }> = JSON.parse(raw);
-    return all.filter((item) => item.company_slug === companySlug);
-  } catch {
-    return [];
+    tokenStorage.set(
+      await request<TokenPair>("/api/v1/auth/refresh", {
+        method: "POST",
+        body: JSON.stringify({ refresh_token: refresh }),
+      }),
+    );
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return false;
+    throw error;
   }
 }
+
+// Bitta refresh token ikki marta yuborilsa server sessiyani yopadi, shuning uchun navbat bilan.
+let refreshing: Promise<boolean> | null = null;
+function refreshSession(staleAccess: string | null): Promise<boolean> {
+  refreshing ??= (async () => {
+    try {
+      return navigator.locks
+        ? await navigator.locks.request("crm-refresh", () => rotate(staleAccess))
+        : await rotate(staleAccess);
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
+async function authed<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+  const access = tokenStorage.getAccess();
+  const headers = new Headers(init.headers);
+  if (access) headers.set("Authorization", `Bearer ${access}`);
+  try {
+    return await request<T>(path, { ...init, headers });
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    if (retry && (await refreshSession(access))) return authed<T>(path, init, false);
+    endSession();
+    throw new ApiError(401, "Sessiya tugadi. Qayta kiring.");
+  }
+}
+
+const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
+
+/* ---------- Ommaviy sayt ---------- */
+
+export const publicApi = {
+  apartments: () =>
+    request<ServerApartment[]>(`/api/v1/companies/${COMPANY_SLUG}/kvartiralar?limit=100`),
+  submitLead: (lead: { full_name: string; phone: string; apartment_id?: number }) =>
+    request<{ id: number }>(
+      `/api/v1/companies/${COMPANY_SLUG}/arizalar`,
+      post({ ...lead, consent: true }),
+    ),
+};
+
+/* ---------- CRM ---------- */
 
 export const crmApi = {
   login: async (username: string, password: string) => {
-    const body = new URLSearchParams();
-    body.set("username", username.trim().toLowerCase());
-    body.set("password", password);
-
-    const data = await apiRequest<LoginResponse>(
-      "/api/v1/auth/login",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-      },
-      false
-    );
-    tokenStorage.setTokens(data.access_token, data.refresh_token);
-    return data;
+    const body = new URLSearchParams({ username: username.trim().toLowerCase(), password });
+    tokenStorage.set(await request<TokenPair>("/api/v1/auth/login", { method: "POST", body }));
   },
-
-  me: () => apiRequest<CurrentUser>("/api/v1/auth/me"),
-  refresh: refreshAccessToken,
-
-  // Ommaviy murojaat yuborish: dublikatdan himoyalangan (idempotency_key)
-  submitPublicLead: async (payload: PublicLeadPayload): Promise<PublicLeadResult> => {
-    const submittedKey = `submitted_lead_${payload.idempotency_key}`;
-    if (typeof window !== "undefined" && sessionStorage.getItem(submittedKey)) {
-      return {
-        id: payload.idempotency_key,
-        mode: "demo-local",
-        message: "Bu murojaat allaqachon qabul qilingan (dublikat oldi olindi).",
-        created_at: new Date().toISOString(),
-      };
+  logout: async () => {
+    const refresh = tokenStorage.getRefresh();
+    tokenStorage.clear();
+    // Server javob bermasa ham brauzerdagi sessiya yopiladi.
+    if (refresh) {
+      await request("/api/v1/auth/logout", post({ refresh_token: refresh })).catch(() => {});
     }
-
-    try {
-      const res = await fetch(`${API_BASE}/api/v1/public/leads`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Company-Id": payload.company_slug,
-          "Idempotency-Key": payload.idempotency_key,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (typeof window !== "undefined") {
-          sessionStorage.setItem(submittedKey, "1");
-        }
-        return {
-          id: String(data?.id ?? payload.idempotency_key),
-          mode: "api",
-          message: "Murojaatingiz muvaffaqiyatli yuborildi. Menejer tez orada bog‘lanadi.",
-          created_at: new Date().toISOString(),
-        };
-      }
-      if (res.status !== 404 && res.status !== 405) {
-        const text = await res.text();
-        throw new Error(text || `Server xatosi: ${res.status}`);
-      }
-    } catch (err) {
-      // Agar tarmoq xatosi bo'lmasa va server aniq validatsiya xatosi qaytarsa, xatoni ko'rsatamiz
-      if (err instanceof Error && !err.message.includes("Failed to fetch")) {
-        throw err;
-      }
-    }
-
-    // Backendda /api/v1/public/leads endpointi hali ulanmagan bo'lsa — Demo rejimda kompaniya chegarasi bilan saqlanadi
-    const createdAt = new Date().toISOString();
-    if (typeof window !== "undefined") {
-      const raw = localStorage.getItem(DEMO_LEADS_KEY);
-      const list: Array<DealItem & { company_slug: string; idempotency_key: string }> = raw
-        ? JSON.parse(raw)
-        : [];
-      const existing = list.find((x) => x.idempotency_key === payload.idempotency_key);
-      if (!existing) {
-        list.unshift({
-          id: Date.now(),
-          company_slug: payload.company_slug,
-          idempotency_key: payload.idempotency_key,
-          title: `Xonadon ${payload.unit_label} bo‘yicha murojaat`,
-          client_name: payload.full_name.trim(),
-          phone: payload.phone.trim(),
-          unit_code: payload.unit_label,
-          stage: "lead",
-          amount: 0,
-          note: payload.comment?.trim() || "Ommaviy landing orqali kelgan murojaat (Demo)",
-          created_at: createdAt,
-        });
-        localStorage.setItem(DEMO_LEADS_KEY, JSON.stringify(list));
-      }
-      sessionStorage.setItem(submittedKey, "1");
-    }
-
-    return {
-      id: payload.idempotency_key,
-      mode: "demo-local",
-      message:
-        "Murojaat Demo rejimda qabul qilindi va mos kompaniya CRM’iga yo‘naltirildi (backend /api/v1/public/leads endpointi ulanganda to‘g‘ridan-to‘g‘ri bazaga yoziladi).",
-      created_at: createdAt,
-    };
   },
-
-  // Catalog CRUD
-  listCatalog: () => apiRequest<CatalogItem[]>("/api/v1/catalog"),
-  createCatalog: (payload: Omit<CatalogItem, "id">) =>
-    apiRequest<CatalogItem>("/api/v1/catalog", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  updateCatalog: (id: number, payload: Partial<Omit<CatalogItem, "id">>) =>
-    apiRequest<CatalogItem>(`/api/v1/catalog/${id}`, {
+  me: () => authed<Me>("/api/v1/auth/me"),
+  leads: () => authed<Lead[]>("/api/v1/crm/arizalar?limit=100&newest=true"),
+  moveLead: (id: number, stage: Stage, version: number) =>
+    authed<Lead>(`/api/v1/crm/arizalar/${id}/stage`, {
       method: "PATCH",
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ stage, expected_version: version }),
     }),
-  deleteCatalog: (id: number, hardDelete = false) =>
-    apiRequest<{ deleted: boolean }>(
-      `/api/v1/catalog/${id}?hard_delete=${hardDelete}`,
-      { method: "DELETE" }
-    ),
-
-  // Deals & Close Sale
-  listDeals: () => apiRequest<DealItem[]>("/api/v1/deals"),
-  updateDealStage: (dealId: number, stage: DealItem["stage"]) =>
-    apiRequest<DealItem>(`/api/v1/deals/${dealId}`, {
+  history: (id: number) => authed<LeadEvent[]>(`/api/v1/crm/arizalar/${id}/history`),
+  addNote: (id: number, body: string) =>
+    authed<unknown>(`/api/v1/crm/arizalar/${id}/notes`, post({ body })),
+  stats: (days: number) => authed<Stats>(`/api/v1/crm/stats?days=${days}`),
+  apartments: () => authed<ServerApartment[]>("/api/v1/crm/apartments?limit=500"),
+  changePrice: (id: number, price: number, expected: number) =>
+    authed<ServerApartment>(`/api/v1/crm/inventory/apartments/${id}/price`, {
       method: "PATCH",
-      body: JSON.stringify({ stage }),
+      body: JSON.stringify({ price_uzs: price, expected_price_uzs: expected }),
     }),
-  closeSale: (
-    dealId: number,
-    payload: { payment_method: string; final_amount?: number; note?: string }
-  ) =>
-    apiRequest<DealItem>(`/api/v1/deals/${dealId}/close-sale`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-
-  // Audit Logs
-  listAuditLogs: (params?: { entity_type?: string; action?: string }) => {
-    const query = new URLSearchParams();
-    if (params?.entity_type) query.set("entity_type", params.entity_type);
-    if (params?.action) query.set("action", params.action);
-    const qs = query.toString() ? `?${query.toString()}` : "";
-    return apiRequest<AuditLogItem[]>(`/api/v1/audit-logs${qs}`);
-  },
+  audit: () => authed<AuditRow[]>("/api/v1/crm/audit?limit=100"),
 };

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { Stage, ViewMode3D, createStage } from "./components/landing/complexStage";
+import { DICT, useI18n } from "./components/landing/i18n";
 import s from "./components/landing/landing.module.css";
 import type { ApartmentUnit } from "./shared/demo-apartments";
 
@@ -21,6 +22,7 @@ export function ResidenceThreeScene({
   const hostRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<Stage | null>(null);
   const pickRef = useRef(onPick);
+  const { lang, t } = useI18n();
 
   useEffect(() => {
     pickRef.current = onPick;
@@ -30,31 +32,39 @@ export function ResidenceThreeScene({
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    const text = DICT[lang];
     const stage = createStage(host, {
       apartments,
       reducedMotion,
       classNames: { labels: s.labels, blockLabel: s.blockLabel, aptLabel: s.aptLabel, roomLabel: s.roomLabel },
       onPick: (id) => pickRef.current(id),
+      text: {
+        block: text.block,
+        free: text.viewer.free,
+        apartment: (a) => `№${a.number} · ${text.status[a.status]}`,
+        room: (label) => text.room[label] ?? label,
+      },
     });
     stageRef.current = stage;
     return () => {
       stage.dispose();
       stageRef.current = null;
     };
-  }, [apartments, reducedMotion]);
+  }, [apartments, reducedMotion, lang]);
 
   useEffect(() => {
     stageRef.current?.show(mode, selected);
-  }, [mode, selected, apartments, reducedMotion]);
+  }, [mode, selected, apartments, reducedMotion, lang]);
 
+  const camera = t.viewer.camera;
   const buttons: [string, string, (stage: Stage) => void][] = [
-    ["⟲", "Chapga burish", (stage) => stage.rotate(-45)],
-    ["⟳", "O‘ngga burish", (stage) => stage.rotate(45)],
-    ["180°", "Narigi tomon", (stage) => stage.rotate(180)],
-    ["+", "Yaqinlashtirish", (stage) => stage.zoom(0.8)],
-    ["−", "Uzoqlashtirish", (stage) => stage.zoom(1.25)],
-    ["⊤", "Yuqoridan ko‘rish", (stage) => stage.top()],
-    ["⌂", "Ko‘rinishni tiklash", (stage) => stage.reset()],
+    ["⟲", camera.left, (stage) => stage.rotate(-45)],
+    ["⟳", camera.right, (stage) => stage.rotate(45)],
+    ["180°", camera.opposite, (stage) => stage.rotate(180)],
+    ["+", camera.zoomIn, (stage) => stage.zoom(0.8)],
+    ["−", camera.zoomOut, (stage) => stage.zoom(1.25)],
+    ["⊤", camera.top, (stage) => stage.top()],
+    ["⌂", camera.reset, (stage) => stage.reset()],
   ];
 
   return (
@@ -63,12 +73,12 @@ export function ResidenceThreeScene({
         ref={hostRef}
         className={s.stage}
         role="img"
-        aria-label={`Majmuaning 3D maketi. Tanlangan: ${selected.buildingName}, ${selected.floor}-qavat, №${selected.number}`}
+        aria-label={t.viewer.stage(t.picker.heading(t.block(selected.buildingIndex), selected.floor, selected.number))}
       />
-      <div className={s.camera} role="group" aria-label="Kamera">
+      <div className={s.camera} role="group" aria-label={camera.group}>
         {buttons.map(([icon, label, act]) => (
           <button
-            key={label}
+            key={icon}
             type="button"
             aria-label={label}
             title={label}

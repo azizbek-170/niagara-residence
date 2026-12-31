@@ -1,10 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Query
-from sqlmodel import select
+from fastapi import APIRouter, HTTPException, Path, Query, Request
+from sqlmodel import func, select
 
 from .db import SessionDep
 from .models import Apartment, Company, Complex, Lead
+from .ratelimit import client_ip, limit
 from .schemas import ApartmentRead, ComplexRead, LeadCreate, LeadReceipt
 
 router = APIRouter(prefix="/api/v1/companies/{slug}", tags=["Public"])
@@ -62,17 +63,33 @@ def complexes(slug: str, session: SessionDep):
 
 
 @router.post("/arizalar", response_model=LeadReceipt, status_code=201)
-def submit(slug: str, data: LeadCreate, session: SessionDep):
+def submit(slug: str, data: LeadCreate, session: SessionDep, request: Request):
+    limit(f"lead:{client_ip(request)}", 10, 600)
     tenant = company_id(session, slug)
-    apartment = session.exec(
-        select(Apartment).where(
-            Apartment.id == data.apartment_id, Apartment.company_id == tenant
+    if data.apartment_id is not None:
+        apartment = session.exec(
+            select(Apartment).where(
+                Apartment.id == data.apartment_id, Apartment.company_id == tenant
+            )
+        ).first()
+        if apartment is None:
+            raise HTTPException(404, "Xonadon topilmadi")
+        if apartment.availability != "available":
+            raise HTTPException(409, "Xonadon mavjud emas")
+    # Identical requests wait for each other, so a double click makes one lead.
+    key = f"{tenant}:{data.apartment_id}:{data.phone}"
+    session.exec(select(func.pg_advisory_xact_lock(func.hashtext(key))))
+    existing = session.exec(
+        select(Lead).where(
+            Lead.company_id == tenant,
+            Lead.apartment_id == data.apartment_id,
+            Lead.phone == data.phone,
+            Lead.stage.in_(("new", "contacted", "viewing")),
         )
     ).first()
-    if apartment is None:
-        raise HTTPException(404, "Xonadon topilmadi")
-    if apartment.availability != "available":
-        raise HTTPException(409, "Xonadon mavjud emas")
+    if existing is not None:
+        # The internal stage is not shown to the public.
+        return LeadReceipt(id=existing.id, stage="new")
     lead = Lead(company_id=tenant, **data.model_dump(exclude={"consent"}))
     session.add(lead)
     session.commit()

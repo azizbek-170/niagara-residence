@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
-import { ApartmentUnit, BUILDINGS, STATUS_LABEL } from "../../shared/demo-apartments";
+import { ApartmentUnit } from "../../shared/demo-apartments";
 import {
   BASE_Y,
   BLOCK_D,
@@ -32,6 +32,13 @@ export interface StageOptions {
   reducedMotion: boolean;
   classNames: { labels: string; blockLabel: string; aptLabel: string; roomLabel: string };
   onPick: (apartmentId: string) => void;
+  // Sahnadagi yozuvlar tanlangan tilda keladi.
+  text: {
+    block: (index: number) => string;
+    free: (count: number) => string;
+    apartment: (apartment: ApartmentUnit) => string;
+    room: (label: string) => string;
+  };
 }
 
 const rad = THREE.MathUtils.degToRad;
@@ -85,7 +92,7 @@ export function createStage(host: HTMLElement, options: StageOptions) {
     const button = element("button", classNames.blockLabel) as HTMLButtonElement;
     button.type = "button";
     const free = apartments.filter((a) => a.buildingIndex === i + 1 && a.status === "available").length;
-    button.append(element("strong", "", BUILDINGS[i]), element("span", "", `${free} ta bo‘sh`));
+    button.append(element("strong", "", options.text.block(i + 1)), element("span", "", options.text.free(free)));
     button.addEventListener("click", () => options.onPick(`apt-${i + 1}-${current.apt?.floor ?? 4}-1`));
     const label = new CSS2DObject(button);
     label.position.set(0, BASE_Y + FLOOR_COUNT * FLOOR_H + 3.4, 0);
@@ -192,7 +199,7 @@ export function createStage(host: HTMLElement, options: StageOptions) {
     const x = unit === 1 ? -UNIT_X : UNIT_X;
     if (current.mode === "block") {
       outline.position.set(x, FLOOR_H / 2, 0);
-      aptElement.textContent = `№${apt.number} · ${STATUS_LABEL[apt.status]}`;
+      aptElement.textContent = options.text.apartment(apt);
       aptElement.dataset.status = apt.status;
       aptLabel.position.set(x, FLOOR_H + 0.45, BLOCK_D / 2 + 0.7);
       floor.group.add(outline, aptLabel);
@@ -200,7 +207,7 @@ export function createStage(host: HTMLElement, options: StageOptions) {
     if (inside) {
       const built = buildInterior(apt.rooms, unit, m);
       const objects = built.labels.map(({ text, position }) => {
-        const label = new CSS2DObject(element("span", classNames.roomLabel, text));
+        const label = new CSS2DObject(element("span", classNames.roomLabel, options.text.room(text)));
         label.position.copy(position);
         built.group.add(label);
         return label;

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, Column, DateTime
+from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKeyConstraint
 from sqlmodel import Field, SQLModel
 
 from .models import now
@@ -37,3 +37,20 @@ class RefreshSession(SQLModel, table=True):
     generation: int = 0
     expires_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))
     revoked: bool = False
+
+
+class LeadNote(SQLModel, table=True):
+    """Internal note on a lead; only staff of the same company can read it."""
+
+    __tablename__ = "lead_notes"
+    __table_args__ = (
+        ForeignKeyConstraint(["company_id", "lead_id"], ["leads.company_id", "leads.id"]),
+    )
+    id: int | None = Field(default=None, primary_key=True)
+    company_id: int = Field(foreign_key="companies.id", index=True)
+    lead_id: int = Field(index=True)
+    author_id: int = Field(foreign_key="users.id")
+    body: str = Field(max_length=1000)
+    created_at: datetime = Field(
+        default_factory=now, sa_column=Column(DateTime(timezone=True), nullable=False)
+    )

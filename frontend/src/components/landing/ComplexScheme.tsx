@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ApartmentUnit, BUILDINGS } from "../../shared/demo-apartments";
+import { useI18n } from "./i18n";
 import s from "./landing.module.css";
 
 // Renderdagi joylashuvga mos yuqoridan sxema: [x, y, kenglik, balandlik].
@@ -19,12 +20,13 @@ export function ComplexScheme({
   apartments: ApartmentUnit[];
   onPick: (building: number) => void;
 }) {
+  const { t } = useI18n();
   const free = (b: number) =>
     apartments.filter((a) => a.buildingIndex === b && a.status === "available").length;
 
   return (
     <section className={s.scheme} aria-labelledby="scheme-title">
-      <svg viewBox="0 0 760 420" role="group" aria-label="Majmua sxemasi">
+      <svg viewBox="0 0 760 420" role="group" aria-label={t.scheme.title}>
         <path d="M-10 250 L300 430" stroke="#c9c2c4" strokeWidth="46" />
         <path d="M-10 250 L300 430" stroke="#fff" strokeWidth="2" strokeDasharray="14 12" />
         {[
@@ -39,17 +41,17 @@ export function ComplexScheme({
           <a key={BUILDINGS[i]} href="#apartments" className={s.block} onClick={() => onPick(i + 1)}>
             <rect x={x} y={y} width={w} height={h} rx="6" />
             <text x={x + w / 2} y={y + h / 2 - 4} textAnchor="middle" fontSize="20" fontWeight="700">
-              {BUILDINGS[i]}
+              {t.block(i + 1)}
             </text>
             <text x={x + w / 2} y={y + h / 2 + 20} textAnchor="middle" fontSize="13">
-              {free(i + 1)} ta bo‘sh
+              {t.viewer.free(free(i + 1))}
             </text>
           </a>
         ))}
       </svg>
       <div className={s.schemeFooter}>
-        <h2 id="scheme-title">Majmua sxemasi</h2>
-        <p>Blokni bosing, shu blokdagi xonadonlar ochiladi.</p>
+        <h2 id="scheme-title">{t.scheme.title}</h2>
+        <p>{t.scheme.hint}</p>
       </div>
     </section>
   );
