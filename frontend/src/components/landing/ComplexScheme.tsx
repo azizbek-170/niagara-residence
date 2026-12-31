@@ -6,11 +6,10 @@ import { useI18n } from "./i18n";
 import s from "./landing.module.css";
 
 // Renderdagi joylashuvga mos yuqoridan sxema: [x, y, kenglik, balandlik].
+// Ikki blok hovlining ikki tomonida, oralarida yopiq hovli.
 const BLOCKS: [number, number, number, number][] = [
-  [90, 150, 130, 100],
-  [300, 40, 130, 100],
-  [540, 130, 130, 100],
-  [390, 270, 170, 90],
+  [160, 60, 440, 95],
+  [160, 255, 440, 95],
 ];
 
 export function ComplexScheme({
@@ -27,13 +26,13 @@ export function ComplexScheme({
   return (
     <section className={s.scheme} aria-labelledby="scheme-title">
       <svg viewBox="0 0 760 420" role="group" aria-label={t.scheme.title}>
-        <path d="M-10 250 L300 430" stroke="#c9c2c4" strokeWidth="46" />
-        <path d="M-10 250 L300 430" stroke="#fff" strokeWidth="2" strokeDasharray="14 12" />
+        <path d="M-10 400 L770 400" stroke="#c9c2c4" strokeWidth="46" />
+        <path d="M-10 400 L770 400" stroke="#fff" strokeWidth="2" strokeDasharray="14 12" />
         {[
-          [300, 210, 46],
-          [380, 190, 30],
-          [320, 290, 26],
-          [460, 190, 34],
+          [330, 205, 42],
+          [425, 200, 28],
+          [505, 207, 32],
+          [255, 202, 22],
         ].map(([cx, cy, r]) => (
           <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r} fill="#dfe8d8" />
         ))}

@@ -137,7 +137,7 @@ export function ApartmentPicker({
         <fieldset className={s.filterBox}>
           <legend>{t.picker.rooms}</legend>
           <div className={s.roomButtons}>
-            {[2, 3, 4].map((n) => (
+            {[1, 2, 3].map((n) => (
               <button
                 key={n}
                 type="button"
@@ -256,7 +256,7 @@ export function ApartmentPicker({
               >
                 {favorites.includes(a.id) ? "♥" : "♡"}
               </button>
-              <FloorPlan rooms={a.rooms} mirrored={a.id.endsWith("-2")} className={s.plan} />
+              <FloorPlan rooms={a.rooms} mirrored={Number(a.id.split("-").pop()) % 2 === 0} className={s.plan} />
               <Specs apartment={a} />
               <button type="button" className={s.outlineButton} onClick={() => onOpen(a.id)}>
                 {t.picker.details}
@@ -294,7 +294,7 @@ export function ApartmentPicker({
             </header>
             <div className={s.dialogGrid}>
               <div>
-                <FloorPlan rooms={opened.rooms} mirrored={opened.id.endsWith("-2")} className={s.planLarge} />
+                <FloorPlan rooms={opened.rooms} mirrored={Number(opened.id.split("-").pop()) % 2 === 0} className={s.planLarge} />
                 <p className={s.hint}>{t.picker.planNote}</p>
                 <Specs apartment={opened} />
                 <button

@@ -7,6 +7,12 @@ type Room = [x: number, y: number, w: number, h: number, label: string];
 
 // 2D sxema va 3D ichki ko‘rinish bitta rejadan chiziladi.
 export const PLANS: Record<number, Room[]> = {
+  1: [
+    [10, 10, 115, 80, "Mehmonxona"],
+    [125, 10, 65, 80, "Oshxona"],
+    [10, 90, 110, 50, "Dahliz"],
+    [120, 90, 70, 50, "Hammom"],
+  ],
   2: [
     [10, 10, 100, 80, "Mehmonxona"],
     [110, 10, 80, 60, "Oshxona"],
@@ -22,15 +28,6 @@ export const PLANS: Record<number, Room[]> = {
     [80, 85, 60, 55, "Dahliz"],
     [140, 85, 50, 55, "Hammom"],
   ],
-  4: [
-    [10, 10, 80, 65, "Mehmonxona"],
-    [90, 10, 50, 65, "Oshxona"],
-    [140, 10, 50, 65, "Yotoqxona"],
-    [10, 75, 180, 20, "Dahliz"],
-    [10, 95, 60, 45, "Yotoqxona"],
-    [70, 95, 60, 45, "Yotoqxona"],
-    [130, 95, 60, 45, "Hammom"],
-  ],
 };
 
 export function FloorPlan({
@@ -43,7 +40,7 @@ export function FloorPlan({
   className?: string;
 }) {
   const { t } = useI18n();
-  const plan = PLANS[rooms] ?? PLANS[2];
+  const plan = PLANS[rooms] ?? PLANS[1];
   return (
     <svg
       viewBox="0 0 200 150"

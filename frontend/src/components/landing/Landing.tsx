@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { Manrope } from "next/font/google";
 import { ChatWorkspace } from "@/features/chat/chat-workspace";
+import { BUILDINGS, BUILDING_FLOORS } from "../../shared/demo-apartments";
 import { ApartmentPicker, EMPTY_FILTERS, Filters } from "./ApartmentPicker";
 import { ComplexScheme } from "./ComplexScheme";
 import { setLang, useI18n } from "./i18n";
@@ -166,7 +167,7 @@ export default function Landing({ onStaffLogin }: { onStaffLogin: () => void }) 
             <dl className={s.stats}>
               <div>
                 <dt>{t.about.blocks}</dt>
-                <dd>4</dd>
+                <dd>{BUILDINGS.length}</dd>
               </div>
               <div>
                 <dt>{t.about.apartments}</dt>
@@ -174,7 +175,7 @@ export default function Landing({ onStaffLogin }: { onStaffLogin: () => void }) 
               </div>
               <div>
                 <dt>{t.about.floors}</dt>
-                <dd>7</dd>
+                <dd>{BUILDING_FLOORS}</dd>
               </div>
               <div>
                 <dt>{t.about.area}</dt>

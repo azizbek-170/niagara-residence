@@ -5,10 +5,10 @@ import { ApartmentStatus, formatUzs } from "../../shared/demo-apartments";
 
 export type Lang = "uz" | "ru";
 
-const LETTERS = "ABCD";
+const LETTERS = "AB";
 
 const uz = {
-  block: (i: number) => `${LETTERS[i - 1]} Blok`,
+  block: (i: number) => `${LETTERS[i - 1]} blok`,
   money: (n: number) => formatUzs(n),
   status: { available: "Bo‘sh", reserved: "Bron", sold: "Sotilgan" } as Record<ApartmentStatus, string>,
   room: {
@@ -38,7 +38,7 @@ const uz = {
     language: "Til",
   },
   hero: {
-    alt: "To‘rt blokli turar joy majmuasining konsept renderi",
+    alt: "Ikki blokli besh qavatli turar joy majmuasining konsept renderi",
     free: (n: number) => `Bo‘sh xonadonlar: ${n} ta`,
     tagline: "turar joy majmuasi",
     render: "Konsept render",
@@ -46,7 +46,7 @@ const uz = {
   about: {
     title: "Majmua haqida",
     text: (name: string) =>
-      `${name} — yashil hovli atrofida joylashgan to‘rt blokli turar joy majmuasi. 2, 3 va 4 xonali xonadonlar orasidan o‘zingizga mosini tanlang.`,
+      `${name} — Qorasuv daryosi bo‘yida, yopiq hovli atrofida qurilayotgan ikki blokli (A va B) besh qavatli g‘isht majmua. 68 ta xonadon: 1, 2 va 3 xonali, 39,6 dan 74,5 m² gacha.`,
     blocks: "blok",
     apartments: "xonadon",
     floors: "qavat",
@@ -59,9 +59,9 @@ const uz = {
   architecture: {
     title: "Arxitektura",
     items: [
-      { title: "Fasad", text: "G‘isht rangli vertikal chiziqlar, och tusli panellar va katta derazalar." },
-      { title: "Tom qavati", text: "Har bir blokning tepasida ichkariga surilgan qavat va ochiq ayvonlar." },
-      { title: "Hovli", text: "Bloklar o‘rtasida yashil orollar, aylana yo‘laklar va o‘rindiqlar." },
+      { title: "Fasad", text: "Pishiq g‘isht devorlar, 3 metrli shift va loyiha bo‘yicha katta derazalar." },
+      { title: "Ta’mir", text: "70 % ta’mir bilan topshiriladi: metall eshik, domofon, ikki konturli qozon, oq pardoz." },
+      { title: "Hovli", text: "Mashinasiz yopiq hovli, bolalar maydonchasi, 24/7 qo‘riqlash va videokuzatuv." },
     ],
     imageAlt: (title: string) => `${title}: konsept render bo‘lagi`,
   },
@@ -69,8 +69,8 @@ const uz = {
     title: "Hovli va atrof",
     slides: [
       { title: "Markaziy hovli", text: "Daraxtlar, butazorlar va dam olish uchun o‘rindiqlar." },
-      { title: "Kirish qismi", text: "Yo‘l bo‘yidagi kirish arkasi, pavilyonlar va mashina joylari." },
-      { title: "Turar joy bloklari", text: "To‘rtta blok hovli atrofida joylashgan, oralari ochiq." },
+      { title: "Kirish qismi", text: "Birinchi qavatda ko‘chadan kiriladigan 5 ta do‘kon va ochiq avtoturargoh." },
+      { title: "Turar joy bloklari", text: "Ikki blok — A va B, to‘rtta podyezd, har birida lift." },
     ],
     previous: "Oldingi rasm",
     next: "Keyingi rasm",
@@ -145,7 +145,8 @@ const uz = {
   },
   viewer: {
     title: "3D maket",
-    hint: "Binoni, keyin xonadonni bosing. Maketni sichqoncha yoki barmoq bilan aylantiring.",
+    hint:
+      "Binoni, keyin xonadonni bosing. Maket — konsept: blok va qavatni ko‘rsatadi, xonadonning aniq o‘rni savdo ofisida tasdiqlanadi.",
     whole: "Butun majmua",
     floorGroup: "Qavat",
     floor: (n: number) => `${n}-qavat`,
@@ -225,7 +226,7 @@ const ru: typeof uz = {
     language: "Язык",
   },
   hero: {
-    alt: "Концепт-рендер жилого комплекса из четырёх блоков",
+    alt: "Концепт-рендер пятиэтажного жилого комплекса из двух блоков",
     free: (n) => `Свободных квартир: ${n}`,
     tagline: "жилой комплекс",
     render: "Концепт-рендер",
@@ -233,7 +234,7 @@ const ru: typeof uz = {
   about: {
     title: "О комплексе",
     text: (name) =>
-      `${name} — жилой комплекс из четырёх блоков вокруг зелёного двора. Выберите подходящую 2-, 3- или 4-комнатную квартиру.`,
+      `${name} — пятиэтажный кирпичный комплекс из двух блоков (А и Б) у реки Карасу, вокруг закрытого двора. 68 квартир: 1-, 2- и 3-комнатные, от 39,6 до 74,5 м².`,
     blocks: "блока",
     apartments: "квартир",
     floors: "этажей",
@@ -246,9 +247,9 @@ const ru: typeof uz = {
   architecture: {
     title: "Архитектура",
     items: [
-      { title: "Фасад", text: "Вертикальные полосы кирпичного цвета, светлые панели и большие окна." },
-      { title: "Верхний этаж", text: "Наверху каждого блока — этаж с отступом и открытые террасы." },
-      { title: "Двор", text: "Зелёные островки между блоками, круговые дорожки и скамейки." },
+      { title: "Фасад", text: "Стены из обожжённого кирпича, потолки 3 м и большие окна по проекту." },
+      { title: "Отделка", text: "Сдаётся с отделкой 70 %: металлическая дверь, домофон, двухконтурный котёл, белая отделка стен." },
+      { title: "Двор", text: "Закрытый двор без машин, детская площадка, охрана 24/7 и видеонаблюдение." },
     ],
     imageAlt: (title) => `${title}: фрагмент концепт-рендера`,
   },
@@ -256,8 +257,8 @@ const ru: typeof uz = {
     title: "Двор и окружение",
     slides: [
       { title: "Центральный двор", text: "Деревья, кустарники и скамейки для отдыха." },
-      { title: "Въезд", text: "Въездная арка у дороги, павильоны и парковка." },
-      { title: "Жилые блоки", text: "Четыре блока вокруг двора с открытыми проходами между ними." },
+      { title: "Въезд", text: "На первом этаже — 5 магазинов со входом с улицы и наземная парковка." },
+      { title: "Жилые блоки", text: "Два блока — А и Б, четыре подъезда, в каждом лифт." },
     ],
     previous: "Предыдущее изображение",
     next: "Следующее изображение",
@@ -331,7 +332,8 @@ const ru: typeof uz = {
   },
   viewer: {
     title: "3D-макет",
-    hint: "Нажмите на здание, затем на квартиру. Вращайте макет мышью или пальцем.",
+    hint:
+      "Нажмите на здание, затем на квартиру. Макет концептуальный: показывает блок и этаж, точное расположение квартиры уточняется в офисе продаж.",
     whole: "Весь комплекс",
     floorGroup: "Этаж",
     floor: (n) => `${n} этаж`,

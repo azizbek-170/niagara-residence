@@ -7,14 +7,12 @@ export const FLOOR_H = 1.15;
 export const BLOCK_W = 8;
 export const BLOCK_D = 4.8;
 export const BASE_Y = 0.35;
-export const FLOOR_COUNT = 7;
-export const UNIT_X = BLOCK_W / 4;
+export const FLOOR_COUNT = 5; // Bino besh qavatli; 1-qavatda do‘konlar.
 
 // Bloklar hovli atrofida; har birining old tomoni tashqariga qaraydi.
+// Ikki blok — A va B — hovlining ikki tomonida, bir-biriga qarab turadi.
 export const PLACES = [
-  { x: -11.5, z: 0, yaw: -Math.PI / 2 },
   { x: 0, z: -11.5, yaw: Math.PI },
-  { x: 11.5, z: 0, yaw: Math.PI / 2 },
   { x: 0, z: 11.5, yaw: 0 },
 ];
 
@@ -206,13 +204,14 @@ export interface BlockParts {
 export function buildBlocks(m: Materials): BlockParts[] {
   const groundFacade = facadeTemplate(true);
   const upperFacade = facadeTemplate(false);
-  const unitGeometry = new THREE.BoxGeometry(BLOCK_W / 2 - 0.01, FLOOR_H, BLOCK_D);
-  const stripeGeometry = [-1, 1].map((s) =>
+  const unitGeometry = new THREE.BoxGeometry(BLOCK_W - 0.01, FLOOR_H, BLOCK_D);
+  // Qavat bo‘ylab bitta chiziq: shu qavatdagi xonadonlar holatini ko‘rsatadi.
+  const stripeGeometry = [
     boxes([
-      [3.2, 0.11, 0.06, s * UNIT_X, 0.17, BLOCK_D / 2 + 0.1],
-      [3.2, 0.11, 0.06, s * UNIT_X, 0.17, -BLOCK_D / 2 - 0.1],
+      [BLOCK_W - 0.6, 0.11, 0.06, 0, 0.17, BLOCK_D / 2 + 0.1],
+      [BLOCK_W - 0.6, 0.11, 0.06, 0, 0.17, -BLOCK_D / 2 - 0.1],
     ]),
-  );
+  ];
 
   return PLACES.map((place, index) => {
     const group = new THREE.Group();
@@ -232,9 +231,8 @@ export function buildBlocks(m: Materials): BlockParts[] {
       floorGroup.position.y = BASE_Y + (floor - 1) * FLOOR_H;
       floorGroup.userData = { building: index + 1, floor };
 
-      const units = [-1, 1].map((s) =>
-        mesh(floorGroup, unitGeometry, m.wall, s * UNIT_X, FLOOR_H / 2, 0),
-      );
+      // Qavat bitta hajm bilan ko‘rsatiladi: konsept render aniq xonadon o‘rnini bermaydi.
+      const units = [mesh(floorGroup, unitGeometry, m.wall, 0, FLOOR_H / 2, 0)];
       const template = floor === 1 ? groundFacade : upperFacade;
       const facade = (["frame", "glass", "brick", "band", "stone", "rail"] as const).flatMap((key) => {
         const geometry = template[key];
@@ -406,7 +404,7 @@ export function buildInterior(rooms: number, unit: number, m: Materials): Interi
   const width = BLOCK_W / 2 - 0.14;
   const depth = BLOCK_D - 0.14;
   const group = new THREE.Group();
-  group.position.x = unit === 1 ? -UNIT_X : UNIT_X;
+  group.position.x = 0;
   const walls: Interior["walls"] = [];
   const labels: Interior["labels"] = [];
   const seen = new Set<string>();
@@ -433,7 +431,7 @@ export function buildInterior(rooms: number, unit: number, m: Materials): Interi
     if (normal) walls.push({ mesh: item, normal });
   };
 
-  for (const [px, py, pw, ph, label] of PLANS[rooms] ?? PLANS[2]) {
+  for (const [px, py, pw, ph, label] of PLANS[rooms] ?? PLANS[1]) {
     const left = unit === 2 ? 200 - px - pw : px;
     const w = (pw / 180) * width;
     const d = (ph / 130) * depth;

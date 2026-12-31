@@ -44,30 +44,58 @@ def migrate() -> None:
     command.upgrade(Config(str(ROOT / "alembic.ini")), "head")
 
 
+# Niagara Residence rejalari (urbo.uz, 2026-yil dekabr holatiga): (xona, maydon m2, narx so'm).
+# Frontend'dagi src/shared/demo-apartments.ts bilan bir xil bo'lishi kerak.
+PLANS: tuple[tuple[tuple[int, float, int], ...], ...] = (
+    (
+        (1, 39.6, 554_900_000),
+        (1, 39.8, 554_900_000),
+        (1, 41.5, 585_900_000),
+        (1, 46.8, 593_650_000),
+        (2, 51.5, 754_850_000),
+        (2, 56.5, 813_750_000),
+        (2, 58.1, 838_550_000),
+        (2, 64.4, 815_300_000),
+        (3, 74.5, 1_095_850_000),
+    ),
+    (
+        (1, 39.7, 556_450_000),
+        (1, 41.3, 578_150_000),
+        (1, 44.6, 633_950_000),
+        (1, 46.8, 666_500_000),
+        (2, 56.3, 813_750_000),
+        (2, 57.3, 829_250_000),
+        (2, 60.8, 812_200_000),
+        (2, 67.5, 992_000_000),
+    ),
+)
+# Turar joy qavatlari: bino 5 qavatli, 1-qavatda ko'chadan kiriladigan do'konlar.
+RESIDENTIAL_FLOORS = (2, 3, 4, 5)
+
+
 def demo_apartments(company_id: int, complex_id: int):
-    """The same 4 blocks x 7 floors x 2 units that the public site draws."""
+    """The same 2 blocks x 4 residential floors x 17 plans the public site draws (68 units)."""
     from .models import Apartment
 
-    for b in range(4):
-        for floor in range(1, 8):
-            for unit in (1, 2):
-                rooms = (3 if floor % 2 == 0 else 2) if unit == 1 else (4 if floor >= 6 else 3)
-                area = {2: 64 + floor * 1.5, 3: 88 + floor * 2, 4: 118 + floor * 2.5}[rooms]
+    for b, plans in enumerate(PLANS):
+        for floor in RESIDENTIAL_FLOORS:
+            for i, (rooms, area, price) in enumerate(plans):
+                unit = i + 1
                 status = "available"
-                if (b + floor + unit) % 5 == 0:
+                if (b * 3 + floor + unit) % 7 == 0:
                     status = "sold"
-                elif (b * 2 + floor + unit) % 4 == 0:
+                elif (b * 2 + floor * 3 + unit) % 5 == 0:
                     status = "reserved"
                 yield Apartment(
                     company_id=company_id,
                     complex_id=complex_id,
-                    number=f"{b + 1}{floor}0{unit}",
+                    number=f"{b + 1}{floor}{unit:02d}",
                     rooms=rooms,
-                    price_uzs=round(area * (9_600_000 + b * 450_000 + floor * 140_000)),
+                    price_uzs=price,
                     availability=status,
                     block=b + 1,
                     floor=floor,
-                    area_m2=round(area, 1),
+                    area_m2=area,
                 )
 
 

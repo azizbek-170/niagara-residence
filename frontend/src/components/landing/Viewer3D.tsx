@@ -139,7 +139,7 @@ export function Viewer3D({
                   type="button"
                   aria-pressed={floor === f}
                   aria-label={t.viewer.floor(f)}
-                  onClick={() => onSelect(`apt-${building}-${f}-${selected.id.endsWith("-2") ? 2 : 1}`)}
+                  onClick={() => onSelect(`apt-${building}-${f}-${selected.id.split("-").pop()}`)}
                 >
                   {f}
                 </button>
@@ -179,7 +179,7 @@ export function Viewer3D({
                   </button>
                 ))}
               </div>
-              <FloorPlan rooms={selected.rooms} mirrored={selected.id.endsWith("-2")} className={s.panelPlan} />
+              <FloorPlan rooms={selected.rooms} mirrored={Number(selected.id.split("-").pop()) % 2 === 0} className={s.panelPlan} />
               <Specs apartment={selected} />
               <button
                 type="button"

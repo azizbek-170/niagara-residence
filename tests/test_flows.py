@@ -27,8 +27,8 @@ def submit(client, apartment_id, phone="+998901112233"):
 
 def test_public_lead_reaches_the_crm(client, login):
     units = apartments(client)
-    assert len(units) == 56
-    assert {unit["block"] for unit in units} == {1, 2, 3, 4}
+    assert len(units) == 68
+    assert {unit["block"] for unit in units} == {1, 2}
     free = next(unit for unit in units if unit["availability"] == "available")
 
     first = submit(client, free["id"])
@@ -124,7 +124,7 @@ def test_stats_agree_with_each_other(client, login):
     assert stats["total"] == sum(day["count"] for day in stats["by_day"])
     assert stats["total"] == sum(stats["stages"].values())
     assert len(stats["by_day"]) == 30
-    assert sum(stats["apartments"].values()) == 56
+    assert sum(stats["apartments"].values()) == 68
 
 
 def test_sessions(client):

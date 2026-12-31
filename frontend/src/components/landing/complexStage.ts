@@ -11,7 +11,6 @@ import {
   FLOOR_H,
   Interior,
   PLACES,
-  UNIT_X,
   buildBlocks,
   buildInterior,
   buildLandscape,
@@ -76,7 +75,7 @@ export function createStage(host: HTMLElement, options: StageOptions) {
   scene.add(buildLandscape(m), ...blocks.map((b) => b.group));
 
   // Tanlangan xonadon: sarg‘ish qobiq va to‘q qirralar.
-  const outlineBox = new THREE.BoxGeometry(BLOCK_W / 2 + 0.08, FLOOR_H + 0.02, BLOCK_D + 1.2);
+  const outlineBox = new THREE.BoxGeometry(BLOCK_W + 0.08, FLOOR_H + 0.02, BLOCK_D + 1.2);
   const outline = new THREE.LineSegments(new THREE.EdgesGeometry(outlineBox), m.outline);
   outline.add(new THREE.Mesh(outlineBox, m.glow));
 
@@ -106,21 +105,17 @@ export function createStage(host: HTMLElement, options: StageOptions) {
   /* ---------- Holat ---------- */
   const current: { mode: ViewMode3D; apt: ApartmentUnit | null } = { mode: "complex", apt: null };
   let interior: (Interior & { objects: CSS2DObject[] }) | null = null;
-  let hovered: { building: number; floor: number; unit: number } | null = null;
+  let hovered: { building: number; floor: number } | null = null;
 
   const paintUnits = () => {
     const apt = current.apt;
     blocks.forEach((block, b) =>
       block.floors.forEach((floor, f) =>
-        floor.units.forEach((unit, u) => {
+        floor.units.forEach((unit) => {
           const isSelected =
-            current.mode !== "complex" &&
-            apt?.buildingIndex === b + 1 &&
-            apt.floor === f + 1 &&
-            apt.id.endsWith(`-${u + 1}`);
+            current.mode !== "complex" && apt?.buildingIndex === b + 1 && apt.floor === f + 1;
           const isHovered =
-            hovered?.building === b + 1 &&
-            (current.mode === "complex" || (hovered.floor === f + 1 && hovered.unit === u + 1));
+            hovered?.building === b + 1 && (current.mode === "complex" || hovered.floor === f + 1);
           unit.material = isSelected ? m.selected : isHovered ? m.hover : m.wall;
         }),
       ),
@@ -165,7 +160,8 @@ export function createStage(host: HTMLElement, options: StageOptions) {
     if (!apt) return;
     collapsed.fill(false);
     const inside = current.mode === "inside";
-    const unit = apt.id.endsWith("-2") ? 2 : 1;
+    // Juft raqamli rejalar ichki ko‘rinishda oynadek aks ettiriladi.
+    const unit = Number(apt.id.split("-").pop()) % 2 === 0 ? 2 : 1;
 
     removeInterior();
     outline.removeFromParent();
@@ -179,16 +175,22 @@ export function createStage(host: HTMLElement, options: StageOptions) {
         const onFloor = chosen && apt.floor === f + 1;
         floor.group.visible = !(inside && chosen && f + 1 > apt.floor);
         floor.facade.forEach((part) => (part.visible = !(inside && onFloor)));
-        floor.units.forEach((wall, u) => {
+        floor.units.forEach((wall) => {
           const low = inside && onFloor;
-          wall.visible = !(low && u + 1 === unit);
+          wall.visible = !low;
           wall.scale.y = low ? 0.45 : 1;
           wall.position.y = (FLOOR_H * wall.scale.y) / 2;
         });
-        floor.stripes.forEach((stripe, u) => {
-          stripe.visible = chosen && current.mode === "block";
-          const owner = apartments.find((a) => a.id === `apt-${b + 1}-${f + 1}-${u + 1}`);
-          if (owner) stripe.material = m[owner.status];
+        const onThisFloor = apartments.filter((a) => a.buildingIndex === b + 1 && a.floor === f + 1);
+        floor.stripes.forEach((stripe) => {
+          stripe.visible = chosen && current.mode === "block" && onThisFloor.length > 0;
+          if (!onThisFloor.length) return;
+          // Qavat chizig‘i: bitta bo‘sh xonadon ham bo‘lsa — bo‘sh rangda.
+          stripe.material = onThisFloor.some((a) => a.status === "available")
+            ? m.available
+            : onThisFloor.some((a) => a.status === "reserved")
+              ? m.reserved
+              : m.sold;
         });
       });
     });
@@ -196,7 +198,7 @@ export function createStage(host: HTMLElement, options: StageOptions) {
     blockLabels.forEach((label) => (label.visible = current.mode === "complex"));
 
     const floor = blocks[apt.buildingIndex - 1].floors[apt.floor - 1];
-    const x = unit === 1 ? -UNIT_X : UNIT_X;
+    const x = 0;
     if (current.mode === "block") {
       outline.position.set(x, FLOOR_H / 2, 0);
       aptElement.textContent = options.text.apartment(apt);
@@ -249,7 +251,7 @@ export function createStage(host: HTMLElement, options: StageOptions) {
         target: new THREE.Vector3(place.x, BASE_Y + FLOOR_H * 3.7, place.z),
       };
     }
-    const x = apt.id.endsWith("-2") ? UNIT_X : -UNIT_X;
+    const x = 0;
     return {
       az: place.yaw,
       el: rad(58),
@@ -365,14 +367,15 @@ export function createStage(host: HTMLElement, options: StageOptions) {
       }
       if (!visible) continue;
       if (!floor) return null; // tom yoki poydevor
-      const local = blocks[building - 1].group.worldToLocal(hit.point.clone());
-      return { building, floor, unit: local.x < 0 ? 1 : 2 };
+      // Xonadonsiz qavat (do‘konlar) tanlanmaydi.
+      if (!apartments.some((a) => a.buildingIndex === building && a.floor === floor)) return null;
+      return { building, floor };
     }
     return null;
   };
 
   const setHover = (next: typeof hovered) => {
-    if (next?.building === hovered?.building && next?.floor === hovered?.floor && next?.unit === hovered?.unit) return;
+    if (next?.building === hovered?.building && next?.floor === hovered?.floor) return;
     hovered = next;
     renderer.domElement.style.cursor = next ? "pointer" : "grab";
     paintUnits();
@@ -386,7 +389,7 @@ export function createStage(host: HTMLElement, options: StageOptions) {
   const onUp = (e: PointerEvent) => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
     const hit = hitTest(e);
-    if (hit) options.onPick(`apt-${hit.building}-${hit.floor}-${hit.unit}`);
+    if (hit) options.onPick(`apt-${hit.building}-${hit.floor}-1`);
   };
   const onMove = (e: PointerEvent) => {
     if (e.pointerType === "mouse" && !e.buttons) setHover(hitTest(e));
