@@ -14,18 +14,18 @@ import type { ViewMode3D } from "./complexStage";
 import { LeadForm } from "./LeadForm";
 import { useApartments } from "./useApartments";
 import { Viewer3D } from "./Viewer3D";
-import { RENDER, SITE } from "./site";
+import { PHOTOS, SITE } from "./site";
 import s from "./landing.module.css";
 
 const manrope = Manrope({ subsets: ["latin", "latin-ext", "cyrillic"] });
 
 // Matnlar i18n.ts da; bu yerda faqat rasm joylashuvi va ko‘rinishi.
 const FEATURES = [
-  { position: "20% 45%", tone: s.featureDark },
-  { position: "48% 22%", tone: s.featureLight },
-  { position: "55% 55%", tone: s.featureSoft },
+  { image: PHOTOS.facade, tone: s.featureDark },
+  { image: PHOTOS.gazebos, tone: s.featureLight },
+  { image: PHOTOS.playground, tone: s.featureSoft },
 ];
-const SLIDE_POSITIONS = ["52% 50%", "28% 78%", "65% 30%"];
+const SLIDES = [PHOTOS.gazebos, PHOTOS.facade, PHOTOS.aerial];
 
 // Logotip: to‘rt blokni eslatuvchi belgi.
 function Mark({ className }: { className?: string }) {
@@ -137,7 +137,7 @@ export default function Landing({ onStaffLogin }: { onStaffLogin: () => void }) 
       <main>
         <section className={s.hero}>
           <Image
-            src={RENDER}
+            src={PHOTOS.corner}
             alt={t.hero.alt}
             fill
             preload
@@ -190,7 +190,7 @@ export default function Landing({ onStaffLogin }: { onStaffLogin: () => void }) 
             </a>
           </div>
           <Image
-            src={RENDER}
+            src={PHOTOS.courtyardAerial}
             alt={t.about.alt}
             width={1024}
             height={1024}
@@ -220,7 +220,7 @@ export default function Landing({ onStaffLogin }: { onStaffLogin: () => void }) 
                   className={s.featureImage}
                   role="img"
                   aria-label={t.architecture.imageAlt(item.title)}
-                  style={{ backgroundImage: `url(${RENDER})`, backgroundPosition: FEATURES[i].position }}
+                  style={{ backgroundImage: `url(${FEATURES[i].image})`, backgroundPosition: "center" }}
                 />
                 <h3>{item.title}</h3>
                 <p>{item.text}</p>
@@ -257,7 +257,7 @@ export default function Landing({ onStaffLogin }: { onStaffLogin: () => void }) 
               className={s.slide}
               role="img"
               aria-label={t.gallery.imageAlt(current.title)}
-              style={{ backgroundImage: `url(${RENDER})`, backgroundPosition: SLIDE_POSITIONS[slide] }}
+              style={{ backgroundImage: `url(${SLIDES[slide]})`, backgroundPosition: "center" }}
             />
           </div>
         </section>

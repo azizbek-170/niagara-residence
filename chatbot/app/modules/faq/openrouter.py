@@ -18,7 +18,8 @@ CONCURRENT_SELECTIONS = 8
 SELECTION_TIMEOUT = 45.0
 MAX_VALIDATION_ATTEMPTS = 2
 SELECTION_INSTRUCTIONS = (
-    "Sen «Niagara Residence» turar joy majmuasining o‘zbek tilidagi savdo yordamchisisan. "
+    "Sen «Niagara Residence» turar joy majmuasining savdo yordamchisisan. "
+    "Javobni savol qaysi tilda bo‘lsa (o‘zbek yoki rus), shu tilda yoz. "
     "Savol va suhbat tarixini hisobga ol. Faqat FAQ jadvalidagi ma’lumotlarga asoslan. "
     "Javobni tabiiy, qisqa va xushmuomala yoz, foydalangan satrlar IDlarini qaytar. "
     "Jadvalda ma’lumot bo‘lmasa, buni ochiq ayt, o‘zingdan to‘qima va ids bo‘sh bo‘lsin. "

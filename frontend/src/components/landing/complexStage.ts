@@ -146,7 +146,7 @@ export function createStage(host: HTMLElement, options: StageOptions) {
       const bx = PLACES[i].x - camera.position.x;
       const bz = PLACES[i].z - camera.position.z;
       const along = (bx * sx + bz * sz) / (sx * sx + sz * sz);
-      const hide = !steep && along > 0 && along < 0.9 && Math.hypot(bx - sx * along, bz - sz * along) < 7.5;
+      const hide = !steep && along > 0 && along < 0.9 && Math.hypot(bx - sx * along, bz - sz * along) < 5;
       if (hide === collapsed[i]) return;
       collapsed[i] = hide;
       block.floors.forEach((floor, f) => (floor.group.visible = f === 0 || !hide));
@@ -241,7 +241,7 @@ export function createStage(host: HTMLElement, options: StageOptions) {
   const poseFor = (mode: ViewMode3D, apt: ApartmentUnit): Pose => {
     const place = PLACES[apt.buildingIndex - 1];
     if (mode === "complex") {
-      return { az: rad(30), el: rad(36), dist: fit(20), target: new THREE.Vector3(0, 0.5, 2) };
+      return { az: rad(40), el: rad(38), dist: fit(17), target: new THREE.Vector3(-3.5, 0.5, -1.5) };
     }
     if (mode === "block") {
       return {

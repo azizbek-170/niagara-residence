@@ -1,4 +1,5 @@
 import { askBackend, questionSchema } from "@/features/chat/ask-backend";
+import { visitorAllowed } from "@/features/chat/visitor-limit";
 
 const HEADERS = { "Cache-Control": "no-store" };
 
@@ -21,6 +22,14 @@ export async function POST(request: Request) {
     return Response.json(
       { error: "invalid_question" },
       { status: 422, headers: HEADERS },
+    );
+  }
+
+  const visitor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!visitorAllowed(visitor)) {
+    return Response.json(
+      { error: "too_many_requests" },
+      { status: 429, headers: { ...HEADERS, "Retry-After": "60" } },
     );
   }
 

@@ -9,11 +9,13 @@ export const BLOCK_D = 4.8;
 export const BASE_Y = 0.35;
 export const FLOOR_COUNT = 5; // Bino besh qavatli; 1-qavatda do‘konlar.
 
-// Bloklar hovli atrofida; har birining old tomoni tashqariga qaraydi.
-// Ikki blok — A va B — hovlining ikki tomonida, bir-biriga qarab turadi.
+// Renderdagidek bitta burchakli bino: A va B qanotlari burchakda tutashadi.
+// Hovli burchak ichida, qanotlarning old tomoni tashqariga qaraydi.
+const CORNER = -7.6; // Burchak markazi (x va z bir xil).
+const WING = CORNER + (BLOCK_D + BLOCK_W) / 2;
 export const PLACES = [
-  { x: 0, z: -11.5, yaw: Math.PI },
-  { x: 0, z: 11.5, yaw: 0 },
+  { x: WING, z: CORNER, yaw: Math.PI, corner: 1 },
+  { x: CORNER, z: WING, yaw: -Math.PI / 2, corner: -1 }, // corner: burchak qanotning qaysi uchida
 ];
 
 type Box = [w: number, h: number, d: number, x: number, y: number, z: number];
@@ -29,21 +31,19 @@ export function createMaterials() {
   const flat = (color: number) => new THREE.MeshLambertMaterial({ color });
   const vivid = (color: number) => new THREE.MeshBasicMaterial({ color });
   return {
-    wall: flat(0xe8dcc6),
+    wall: flat(0xf3f1ec),
+    trim: flat(0xfffdf9),
+    base: flat(0xd5cdbf),
+    iron: flat(0x25272b),
+    slate: flat(0x3b3331),
+    solar: new THREE.MeshStandardMaterial({ color: 0x25406b, roughness: 0.3, metalness: 0.5 }),
     selected: new THREE.MeshLambertMaterial({ color: 0xeab54a, emissive: 0x4a3005 }),
     hover: new THREE.MeshLambertMaterial({ color: 0xf6d996, emissive: 0x241a04 }),
     brick: flat(0xb0643f),
     band: flat(0xf7f2e9),
-    frame: flat(0xfcf9f3),
+    frame: flat(0xfcfbf8),
     glass: new THREE.MeshStandardMaterial({ color: 0x3a5874, roughness: 0.2, metalness: 0.4 }),
-    rail: new THREE.MeshStandardMaterial({
-      color: 0xb4cddd,
-      roughness: 0.15,
-      transparent: true,
-      opacity: 0.55,
-    }),
     stone: flat(0xd2c9b8),
-    roof: flat(0xaca69c),
     dark: flat(0x484d52),
     outline: new THREE.LineBasicMaterial({ color: 0x3a0515 }),
     glow: new THREE.MeshBasicMaterial({ color: 0xffc43d, transparent: true, opacity: 0.38, depthWrite: false }),
@@ -59,7 +59,8 @@ export function createMaterials() {
     trunk: flat(0x86654b),
     road: flat(0x55575c),
     line: vivid(0xf2efe6),
-    water: flat(0x8cc4da),
+    water: flat(0x5f9fbc),
+    play: flat(0xc4584a),
     wood: flat(0xa9774b),
     parquet: flat(0xd8b287),
     tile: flat(0xebe7de),
@@ -102,90 +103,169 @@ const box = (
 /* ---------- Bloklar ---------- */
 
 // Bitta qavat fasadi: barcha bloklar shu shablonni ishlatadi.
-function facadeTemplate(ground: boolean) {
-  const frame: Box[] = [];
-  const glass: Box[] = [];
-  const brick: Box[] = [];
-  const stone: Box[] = [];
-  const rail: Box[] = [];
+// Quruvchi renderidagidek: oq devor, arkali balkonli chiqiqlar, pastda do‘konlar.
+type FacadeKind = "ground" | "upper" | "top";
+const BAYS = [-2.35, 2.35]; // Balkonli chiqiqlar markazi.
+
+function facadeTemplate(kind: FacadeKind) {
+  const frame: THREE.BufferGeometry[] = [];
+  const glass: THREE.BufferGeometry[] = [];
+  const trim: THREE.BufferGeometry[] = [];
+  const base: THREE.BufferGeometry[] = [];
+  const iron: THREE.BufferGeometry[] = [];
   const front = BLOCK_D / 2;
   const side = BLOCK_W / 2;
 
-  for (const face of [1, -1]) {
-    for (const x of [-2.75, -1.05, 1.05, 2.75]) {
-      frame.push([1.18, 0.8, 0.06, x, 0.62, face * (front + 0.01)]);
-      glass.push([1.02, 0.66, 0.06, x, 0.62, face * (front + 0.035)]);
-      frame.push([0.05, 0.66, 0.02, x, 0.62, face * (front + 0.072)]);
-    }
-    if (!ground) {
-      for (const x of [-2.75, 2.75]) {
-        stone.push([1.42, 0.08, 0.55, x, 0.19, face * (front + 0.27)]);
-        rail.push([1.42, 0.34, 0.04, x, 0.4, face * (front + 0.53)]);
-      }
-    }
-    for (const x of [-(side - 0.2), 0, side - 0.2]) {
-      brick.push([0.42, FLOOR_H, 0.1, x, FLOOR_H / 2, face * (front + 0.04)]);
-    }
-    for (const z of [-1.3, 1.3]) {
-      frame.push([0.06, 0.8, 1.02, face * (side + 0.01), 0.62, z]);
-      glass.push([0.06, 0.66, 0.86, face * (side + 0.035), 0.62, z]);
-    }
-    brick.push([0.1, FLOOR_H, 0.6, face * (side + 0.04), FLOOR_H / 2, 0]);
-  }
+  // Har bir devorning o‘z koordinatasi: x — devor bo‘ylab, z — devordan tashqariga.
+  const walls = [
+    { angle: 0, out: front },
+    { angle: Math.PI, out: front },
+    { angle: Math.PI / 2, out: side },
+    { angle: -Math.PI / 2, out: side },
+  ];
+  walls.forEach(({ angle, out }, index) => {
+    const place = (list: THREE.BufferGeometry[], geometry: THREE.BufferGeometry, x: number, y: number, z: number) =>
+      list.push(geometry.translate(x, y, out + z).rotateY(angle));
+    const add = (list: THREE.BufferGeometry[], [w, h, d, x, y, z]: Box) =>
+      place(list, new THREE.BoxGeometry(w, h, d), x, y, z);
+    // Arka: yarim doira oyna va uning oq gardishi.
+    const arch = (x: number, y: number, r: number, z: number) => {
+      place(glass, new THREE.CircleGeometry(r, 14, 0, Math.PI), x, y, z);
+      place(trim, new THREE.TorusGeometry(r + 0.03, 0.04, 4, 14, Math.PI), x, y, z + 0.01);
+    };
+    const window = (x: number, z: number) => {
+      const top = kind === "top";
+      add(frame, [0.46, top ? 0.62 : 0.78, 0.04, x, top ? 0.47 : 0.6, z]);
+      add(glass, [0.36, top ? 0.54 : 0.68, 0.04, x, top ? 0.47 : 0.6, z + 0.015]);
+      add(iron, [0.025, top ? 0.54 : 0.68, 0.02, x, top ? 0.47 : 0.6, z + 0.04]);
+      if (top) arch(x, 0.76, 0.19, z + 0.04);
+      else add(trim, [0.54, 0.05, 0.08, x, 1.03, z + 0.01]);
+    };
 
-  return {
-    frame: boxes(frame),
-    glass: boxes(glass),
-    brick: boxes(brick),
-    band: boxes([[BLOCK_W + 0.16, 0.09, BLOCK_D + 0.16, 0, 0.045, 0]]),
-    stone: stone.length ? boxes(stone) : null,
-    rail: rail.length ? boxes(rail) : null,
+    const long = index < 2;
+    if (kind === "ground") {
+      for (const x of long ? [-3.3, -2.3, -1.3, 1.3, 2.3, 3.3] : [-1.3, 1.3]) {
+        add(frame, [0.8, 0.74, 0.04, x, 0.41, 0.01]);
+        add(glass, [0.7, 0.68, 0.04, x, 0.4, 0.025]);
+        add(trim, [0.14, 0.86, 0.1, x + 0.5, 0.43, 0.04]);
+      }
+      // Do‘kon peshlavhasi.
+      add(iron, [(long ? BLOCK_W : BLOCK_D) + 0.14, 0.2, 0.08, 0, 0.93, 0.05]);
+      add(base, [long ? BLOCK_W : BLOCK_D, 0.1, 0.06, 0, 0.05, 0.03]);
+      return;
+    }
+
+    for (const x of long ? [-0.72, 0, 0.72, -3.7, 3.7] : [-1.3, 1.3]) window(x, 0.01);
+    for (const x of long ? [-1.1, 1.1] : [-0.45, 0.45]) add(trim, [0.1, FLOOR_H, 0.07, x, FLOOR_H / 2, 0.03]);
+    if (!long) return;
+
+    for (const bay of BAYS) {
+      add(trim, [1.96, FLOOR_H, 0.14, bay, FLOOR_H / 2, 0.06]);
+      for (const x of [bay - 0.47, bay + 0.47]) {
+        const top = kind === "top";
+        add(iron, [0.58, top ? 0.62 : 0.82, 0.02, x, top ? 0.45 : 0.55, 0.135]);
+        add(glass, [0.5, top ? 0.58 : 0.76, 0.02, x, top ? 0.45 : 0.55, 0.15]);
+        add(frame, [0.035, top ? 0.58 : 0.76, 0.02, x, top ? 0.45 : 0.55, 0.165]);
+        if (top) arch(x, 0.76, 0.27, 0.165);
+        // Balkon va temir panjara.
+        add(trim, [0.74, 0.07, 0.3, x, 0.1, 0.28]);
+        add(iron, [0.72, 0.035, 0.03, x, 0.43, 0.41]);
+        for (let i = 0; i <= 8; i++) add(iron, [0.018, 0.3, 0.018, x - 0.35 + i * 0.0875, 0.28, 0.41]);
+      }
+      for (const x of [bay - 0.91, bay, bay + 0.91]) add(trim, [0.14, FLOOR_H, 0.2, x, FLOOR_H / 2, 0.1]);
+    }
+  });
+
+  const merge = (list: THREE.BufferGeometry[]) => {
+    if (!list.length) return null;
+    const merged = mergeGeometries(list);
+    list.forEach((part) => part.dispose());
+    return merged;
   };
+  return {
+    frame: merge(frame),
+    glass: merge(glass),
+    trim: merge(trim),
+    base: merge(base),
+    iron: merge(iron),
+    band: boxes([[BLOCK_W + 0.16, 0.07, BLOCK_D + 0.16, 0, 0.035, 0]]),
+  };
+}
+
+// To‘rt nishabli to‘q tom: pastki to‘rtburchak va ustki qirra.
+function hipRoof(w: number, d: number, h: number) {
+  const x = w / 2;
+  const z = d / 2;
+  const r = x - z; // qirraning yarim uzunligi
+  const a = [-x, 0, z], b = [x, 0, z], c = [x, 0, -z], e = [-x, 0, -z];
+  const p = [-r, h, 0], q = [r, h, 0];
+  const points = [a, b, q, a, q, p, c, e, p, c, p, q, b, c, q, e, a, p].flat();
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 function buildRoof(m: Materials) {
   const roof = new THREE.Group();
-  const w = BLOCK_W;
-  const d = BLOCK_D;
-  mesh(roof, boxes([[w + 0.16, 0.12, d + 0.16, 0, 0.06, 0]]), m.band);
-  mesh(roof, boxes([[w - 0.2, 0.04, d - 0.2, 0, 0.14, 0]]), m.roof);
-  mesh(
-    roof,
-    boxes([
-      [w + 0.16, 0.3, 0.12, 0, 0.27, d / 2 + 0.02],
-      [w + 0.16, 0.3, 0.12, 0, 0.27, -d / 2 - 0.02],
-      [0.12, 0.3, d + 0.16, w / 2 + 0.02, 0.27, 0],
-      [0.12, 0.3, d + 0.16, -w / 2 - 0.02, 0.27, 0],
-    ]),
-    m.band,
-  );
-  mesh(
-    roof,
-    boxes([
-      [2.1, 0.7, 2.4, -2.25, 0.5, -0.2],
-      [2.8, 0.95, 2.8, 0.35, 0.62, -0.2],
-      [1.4, 0.55, 1.9, 2.9, 0.42, -0.3],
-    ]),
-    m.wall,
-  );
-  mesh(
-    roof,
-    boxes([
-      [2.3, 0.09, 2.6, -2.25, 0.89, -0.2],
-      [3.0, 0.09, 3.0, 0.35, 1.13, -0.2],
-      [1.55, 0.09, 2.05, 2.9, 0.73, -0.3],
-    ]),
-    m.roof,
-  );
-  mesh(
-    roof,
-    boxes([
-      [2.2, 0.55, 0.05, 0.35, 0.6, 1.23],
-      [1.5, 0.4, 0.05, -2.25, 0.5, 1.03],
-    ]),
-    m.glass,
-  );
+  const w = BLOCK_W + 0.5;
+  const d = BLOCK_D + 0.5;
+  const h = 1.35;
+  mesh(roof, boxes([[BLOCK_W + 0.34, 0.2, BLOCK_D + 0.34, 0, 0.1, 0]]), m.trim);
+  mesh(roof, hipRoof(w, d, h), m.slate, 0, 0.2, 0);
+
+  // Quyosh panellari ikki uzun nishabda.
+  const tilt = Math.atan2(h, d / 2);
+  for (const face of [1, -1]) {
+    for (const x of [-2.1, -0.7, 0.7, 2.1]) {
+      const panel = mesh(roof, new THREE.BoxGeometry(0.95, 0.05, 1.05), m.solar);
+      panel.position.set(x, 0.2 + h * 0.5 + 0.04, (face * d) / 4);
+      panel.rotation.x = face * tilt;
+    }
+  }
+
+  // Balkonli chiqiqlar ustidagi peshtoq va temir toj.
+  const trim: Box[] = [];
+  const iron: Box[] = [];
+  for (const face of [1, -1]) {
+    for (const bay of BAYS) {
+      const z = face * (BLOCK_D / 2 + 0.14);
+      trim.push([2.04, 0.5, 0.22, bay, 0.34, z]);
+      trim.push([2.18, 0.08, 0.34, bay, 0.63, z]);
+      iron.push([2.04, 0.035, 0.03, bay, 0.93, z]);
+      for (let i = 0; i <= 16; i++) iron.push([0.025, 0.26, 0.025, bay - 1.01 + i * 0.126, 0.79, z]);
+    }
+  }
+  mesh(roof, boxes(trim), m.trim);
+  mesh(roof, boxes(iron), m.iron);
   return roof;
+}
+
+// Ikki qanotni bog‘lovchi burchak qismi.
+function buildCorner(m: Materials) {
+  const corner = new THREE.Group();
+  corner.position.set(CORNER, 0, CORNER);
+  const size = BLOCK_D;
+  const height = FLOOR_COUNT * FLOOR_H;
+  box(corner, m.stone, [size + 0.3, BASE_Y, size + 0.3, 0, BASE_Y / 2, 0]);
+  box(corner, m.wall, [size, height, size, 0, BASE_Y + height / 2, 0]);
+  const trim: Box[] = [];
+  const glass: Box[] = [];
+  for (let floor = 0; floor < FLOOR_COUNT; floor++) {
+    const y = BASE_Y + floor * FLOOR_H;
+    trim.push([size + 0.16, 0.07, size + 0.16, 0, y + 0.035, 0]);
+    for (const offset of [-1.2, 0, 1.2]) {
+      const tall = floor === 0 ? 0.66 : 0.74;
+      for (const face of [1, -1]) {
+        glass.push([0.5, tall, 0.04, offset, y + 0.56, face * (size / 2 + 0.02)]);
+        glass.push([0.04, tall, 0.5, face * (size / 2 + 0.02), y + 0.56, offset]);
+      }
+    }
+  }
+  trim.push([size + 0.34, 0.2, size + 0.34, 0, BASE_Y + height + 0.1, 0]);
+  mesh(corner, boxes(trim), m.trim);
+  mesh(corner, boxes(glass), m.glass);
+  return corner;
 }
 
 export interface FloorParts {
@@ -202,14 +282,15 @@ export interface BlockParts {
 }
 
 export function buildBlocks(m: Materials): BlockParts[] {
-  const groundFacade = facadeTemplate(true);
-  const upperFacade = facadeTemplate(false);
+  const groundFacade = facadeTemplate("ground");
+  const upperFacade = facadeTemplate("upper");
+  const topFacade = facadeTemplate("top");
   const unitGeometry = new THREE.BoxGeometry(BLOCK_W - 0.01, FLOOR_H, BLOCK_D);
   // Qavat bo‘ylab bitta chiziq: shu qavatdagi xonadonlar holatini ko‘rsatadi.
   const stripeGeometry = [
     boxes([
-      [BLOCK_W - 0.6, 0.11, 0.06, 0, 0.17, BLOCK_D / 2 + 0.1],
-      [BLOCK_W - 0.6, 0.11, 0.06, 0, 0.17, -BLOCK_D / 2 - 0.1],
+      [BLOCK_W - 0.6, 0.11, 0.06, 0, 0.17, BLOCK_D / 2 + 0.19],
+      [BLOCK_W - 0.6, 0.11, 0.06, 0, 0.17, -BLOCK_D / 2 - 0.19],
     ]),
   ];
 
@@ -221,7 +302,7 @@ export function buildBlocks(m: Materials): BlockParts[] {
 
     mesh(group, boxes([[BLOCK_W + 0.3, BASE_Y, BLOCK_D + 0.3, 0, BASE_Y / 2, 0]]), m.stone);
     // Kirish eshigi va soyabon.
-    box(group, m.brick, [2.3, 0.1, 0.9, 0, BASE_Y + 1.02, BLOCK_D / 2 + 0.5]);
+    box(group, m.slate, [1.6, 0.1, 0.8, 0, BASE_Y + 1.02, BLOCK_D / 2 + 0.5]);
     box(group, m.glass, [1.2, 0.88, 0.08, 0, BASE_Y + 0.44, BLOCK_D / 2 + 0.13]);
     box(group, m.stone, [1.8, 0.14, 0.8, 0, 0.07, BLOCK_D / 2 + 0.55]);
 
@@ -233,10 +314,10 @@ export function buildBlocks(m: Materials): BlockParts[] {
 
       // Qavat bitta hajm bilan ko‘rsatiladi: konsept render aniq xonadon o‘rnini bermaydi.
       const units = [mesh(floorGroup, unitGeometry, m.wall, 0, FLOOR_H / 2, 0)];
-      const template = floor === 1 ? groundFacade : upperFacade;
-      const facade = (["frame", "glass", "brick", "band", "stone", "rail"] as const).flatMap((key) => {
+      const template = floor === 1 ? groundFacade : floor === FLOOR_COUNT ? topFacade : upperFacade;
+      const facade = (["frame", "glass", "trim", "base", "iron", "band"] as const).flatMap((key) => {
         const geometry = template[key];
-        return geometry ? [mesh(floorGroup, geometry, m[key], 0, 0, 0, key !== "rail")] : [];
+        return geometry ? [mesh(floorGroup, geometry, m[key])] : [];
       });
       const stripes = stripeGeometry.map((geometry) => {
         const stripe = mesh(floorGroup, geometry, m.available, 0, 0, 0, false);
@@ -249,6 +330,10 @@ export function buildBlocks(m: Materials): BlockParts[] {
     }
 
     const roof = buildRoof(m);
+    // Tom qirrasi burchakkacha davom etadi (ichki ko‘rinishda tom bilan birga yashirinadi).
+    const reach = WING - CORNER;
+    const depth = BLOCK_D + 0.5;
+    mesh(roof, hipRoof(reach - 1.6 + depth, depth, 1.35), m.slate, (place.corner * (reach + 1.6)) / 2, 0.2, 0);
     roof.position.y = BASE_Y + FLOOR_COUNT * FLOOR_H;
     group.add(roof);
     return { group, floors, roof };
@@ -266,33 +351,77 @@ export function buildLandscape(m: Materials) {
   box(land, m.road, [38, 0.3, 4.6, 0, -0.45, 19.6], false);
   for (let x = -17; x <= 17; x += 2.6) box(land, m.line, [1.2, 0.02, 0.12, x, -0.29, 20.2], false);
 
-  // Markaziy maydon, yo‘laklar va yashil orollar.
-  disc(m.walk, 5.4, 0.06, 0, 0.03, 0);
-  disc(m.lawn, 3.6, 0.1, 0, 0.05, 0);
-  disc(m.stone, 1.5, 0.4, 0, 0.2, 0);
-  disc(m.water, 1.25, 0.04, 0, 0.42, 0);
-  disc(m.stone, 0.25, 0.9, 0, 0.45, 0);
-  for (const place of PLACES) {
-    const along = place.x !== 0;
-    box(land, m.walk, [along ? 4.4 : 1.6, 0.05, along ? 1.6 : 4.4, place.x * 0.61, 0.035, place.z * 0.61], false);
-  }
-  for (const [x, z] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) disc(m.lawn, 3, 0.1, x, 0.05, z);
+  land.add(buildCorner(m));
 
-  // Aylana pavilyonlar.
-  for (const [x, z] of [[-4.6, 5.4], [5.6, 4.4], [4.4, -5.4]]) {
-    disc(m.brick, 1.05, 0.9, x, 0.45, z);
-    disc(m.dark, 1.35, 0.14, x, 0.97, z);
+  const car = (paint: THREE.Material, x: number, y: number, z: number, angle = 0) => {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+    group.rotation.y = angle;
+    box(group, paint, [2, 0.42, 1, 0, 0.22, 0]);
+    box(group, paint, [1.05, 0.36, 0.92, -0.1, 0.6, 0]);
+    box(group, m.glass, [1.07, 0.2, 0.94, -0.1, 0.62, 0], false);
+    land.add(group);
+  };
+  const paints = [m.white, m.carSilver, m.carBlue, m.dark, m.carRed];
+
+  // Hovli (burchak ichi): avtoturargoh.
+  box(land, m.road, [14.2, 0.04, 14.2, 2, 0.02, 2], false);
+  for (let i = 0; i <= 7; i++) {
+    const v = -3.6 + i * 1.6;
+    box(land, m.line, [0.08, 0.02, 2.4, v, 0.05, 7.6], false);
+    box(land, m.line, [2.4, 0.02, 0.08, 7.6, 0.05, v], false);
   }
-  // O‘rindiqlar.
-  for (const [x, z, a] of [[-2, 4.6, 0.4], [2, 4.6, -0.4], [-4.8, -1.8, 1.9], [4.8, -1.8, -1.9]]) {
-    const bench = new THREE.Group();
-    bench.position.set(x, 0, z);
-    bench.rotation.y = a;
-    box(bench, m.wood, [1.3, 0.1, 0.42, 0, 0.3, 0]);
-    box(bench, m.wood, [1.3, 0.34, 0.08, 0, 0.5, -0.2]);
-    box(bench, m.dark, [1.1, 0.28, 0.1, 0, 0.14, 0]);
-    land.add(bench);
+  [0, 1, 3, 4, 6].forEach((i) => car(paints[i % paints.length], -2.8 + i * 1.6, 0.04, 7.6, Math.PI / 2));
+  [0, 2, 3, 5].forEach((i) => car(paints[(i + 2) % paints.length], 7.6, 0.04, -2.8 + i * 1.6));
+
+  // Bolalar maydonchasi: yashil hoshiya, rezina qoplama, uycha, sirpanchiq va arg‘imchoq.
+  box(land, m.walk, [6, 0.14, 5, 0.6, 0.07, 0.6], false);
+  box(land, m.lawn, [5.6, 0.04, 4.6, 0.6, 0.16, 0.6], false);
+  box(land, m.play, [4.6, 0.04, 3.6, 0.6, 0.19, 0.6], false);
+  for (const dx of [-0.45, 0.45]) {
+    for (const dz of [-0.45, 0.45]) box(land, m.wood, [0.12, 1.3, 0.12, -0.5 + dx, 0.84, 0.1 + dz]);
   }
+  box(land, m.wood, [1.1, 0.1, 1.1, -0.5, 0.75, 0.1]);
+  const cap = mesh(land, new THREE.ConeGeometry(0.95, 0.55, 4), m.slate, -0.5, 1.76, 0.1);
+  cap.rotation.y = Math.PI / 4;
+  const slide = box(land, m.water, [1.3, 0.07, 0.45, 0.6, 0.5, 0.1]);
+  slide.rotation.z = -0.45;
+  for (const x of [1.1, 2.7]) box(land, m.dark, [0.1, 1.2, 0.1, x, 0.8, 1.6]);
+  box(land, m.dark, [1.7, 0.09, 0.09, 1.9, 1.4, 1.6]);
+  for (const x of [1.55, 2.25]) {
+    box(land, m.dark, [0.03, 0.75, 0.03, x, 0.98, 1.6], false);
+    box(land, m.gold, [0.4, 0.06, 0.24, x, 0.6, 1.6]);
+  }
+
+  // Sport maydonchasi.
+  box(land, m.dark, [4.4, 0.04, 6.4, 12.6, 0.03, 2], false);
+  box(land, m.play, [1.3, 0.02, 2.4, 12.6, 0.07, 2], false);
+  for (const z of [-0.9, 4.9]) {
+    box(land, m.stone, [0.12, 1.5, 0.12, 12.6, 0.75, z]);
+    box(land, m.white, [0.9, 0.55, 0.06, 12.6, 1.6, z]);
+  }
+
+  for (const [x, z] of [[9.5, -9], [-8.5, 9], [12, 12]]) disc(m.lawn, 2.8, 0.1, x, 0.05, z);
+
+  // Daryo tomondagi bog‘: maysazor, yo‘lak va olti qirrali shiyponlar.
+  box(land, m.lawn, [6, 0.06, 32, -13.4, 0.03, 0], false);
+  box(land, m.walk, [1.2, 0.04, 32, -11.3, 0.07, 0], false);
+  for (const z of [-11, -5, 1, 7]) {
+    disc(m.walk, 1.6, 0.05, -13.4, 0.09, z);
+    mesh(land, new THREE.CylinderGeometry(1.1, 1.1, 0.24, 6), m.wood, -13.4, 0.2, z);
+    for (let i = 0; i < 6; i++) {
+      const angle = (i * Math.PI) / 3;
+      box(land, m.wood, [0.11, 1.25, 0.11, -13.4 + Math.sin(angle) * 0.95, 0.9, z + Math.cos(angle) * 0.95]);
+    }
+    mesh(land, new THREE.ConeGeometry(1.5, 0.8, 6), m.slate, -13.4, 1.92, z);
+  }
+
+  // Qorasuv: beton qirg‘oqlar orasidagi suv va panjara.
+  box(land, m.water, [4.4, 0.1, 38, -19.6, -0.45, 0], false);
+  box(land, m.stone, [0.6, 0.7, 38, -17.2, -0.25, 0]);
+  box(land, m.stone, [0.6, 0.7, 38, -22.0, -0.25, 0]);
+  for (let z = -18; z <= 18; z += 1.5) box(land, m.iron, [0.08, 0.55, 0.08, -17.15, 0.37, z]);
+  box(land, m.iron, [0.07, 0.07, 36, -17.15, 0.66, 0], false);
 
   // Chegara: past butalar va g‘ishtli kirish arkasi.
   box(land, m.hedge, [33, 0.4, 0.5, 0, 0.2, -16.6]);
@@ -305,24 +434,19 @@ export function buildLandscape(m: Materials) {
   box(land, m.brick, [3.5, 0.45, 0.6, -8.2, 2.05, 16.6]);
 
   // Yo‘l bo‘yidagi mashinalar.
-  const paints = [m.white, m.carSilver, m.carBlue, m.dark, m.carRed];
-  [-13, -10.2, -4.6, -1.8, 1, 3.8, 9.4, 12.2].forEach((x, i) => {
-    const paint = paints[i % paints.length];
-    box(land, paint, [2, 0.42, 1, x, 0.02, 18.4]);
-    box(land, paint, [1.05, 0.36, 0.92, x - 0.1, 0.4, 18.4]);
-    box(land, m.glass, [1.07, 0.2, 0.94, x - 0.1, 0.42, 18.4], false);
-  });
+  [-13, -10.2, -4.6, -1.8, 1, 3.8, 9.4, 12.2].forEach((x, i) => car(paints[i % paints.length], x, -0.3, 18.4));
 
   // Daraxtlar (instancing: yuzlab bo‘lak bir marta chiziladi).
   const spots: [number, number][] = [];
   for (let v = -14.6; v <= 14.6; v += 3.25) {
-    spots.push([v, -15.4], [-15.4, v], [15.4, v]);
+    spots.push([v, -15.4], [-15.6, v], [15.4, v]);
     if (v < -10.5 || v > -5.5) spots.push([v, 15.2]);
   }
-  for (const [x, z] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) {
+  for (const [x, z] of [[9.5, -9], [-8.5, 9], [12, 12]]) {
     spots.push([x - 1.2, z - 0.6], [x + 1.3, z - 0.2], [x - 0.1, z + 1.4]);
   }
-  spots.push([-2.2, -0.4], [2.1, 0.9]);
+  // Shiyponlar orasidagi daraxtlar.
+  for (const z of [-8, -2, 4, 10, 13]) spots.push([-13.8, z]);
 
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, 0.8, 6), m.trunk, spots.length);
   const crownGeometry = new THREE.IcosahedronGeometry(0.66, 1);
@@ -359,7 +483,7 @@ export interface Interior {
   labels: { text: string; position: THREE.Vector3 }[];
 }
 
-function furnish(parent: THREE.Group, label: string, w: number, d: number, m: Materials) {
+export function furnish(parent: THREE.Group, label: string, w: number, d: number, m: Materials) {
   const set = new THREE.Group();
   const size = Math.min(1, w / 1.35, d / 1.35);
   set.scale.setScalar(size);

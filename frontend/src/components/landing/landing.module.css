@@ -1467,3 +1467,79 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Xonadon ichida yurish oynasi */
+.tour[open] {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #3a0515;
+  color: #fff;
+}
+.tour header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+}
+.tour header div {
+  display: flex;
+  flex-direction: column;
+}
+.tour header span,
+.tour footer p {
+  font-size: 13px;
+  opacity: 0.8;
+}
+.tour button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d0ad6b;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.tour button[aria-pressed="true"] {
+  background: #d0ad6b;
+  color: #3a0515;
+}
+.tourStage {
+  flex: 1;
+  min-height: 0;
+  cursor: grab;
+}
+.tourStage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tour footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.tourRooms,
+.tourPad {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.tourPad button {
+  width: 56px;
+  touch-action: none;
+  user-select: none;
+}

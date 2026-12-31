@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { ApartmentStatus, formatUzs } from "../../shared/demo-apartments";
+import { SITE } from "./site";
 
 export type Lang = "uz" | "ru";
 
@@ -39,7 +40,7 @@ const uz = {
   },
   hero: {
     alt: "Ikki blokli besh qavatli turar joy majmuasining konsept renderi",
-    free: (n: number) => `Bo‘sh xonadonlar: ${n} ta`,
+    free: (n: number) => (SITE.showAvailability ? `Bo‘sh xonadonlar: ${n} ta` : `Xonadonlar: ${n} ta`),
     tagline: "turar joy majmuasi",
     render: "Konsept render",
   },
@@ -154,8 +155,18 @@ const uz = {
     fallbackAlt: "Majmuaning konsept renderi",
     noWebgl: "Qurilmangiz 3D ni qo‘llamaydi. Tanlovni yon paneldan qiling.",
     chooseBlock: "Blokni tanlang",
-    free: (n: number) => `${n} ta bo‘sh`,
+    free: (n: number) => (SITE.showAvailability ? `${n} ta bo‘sh` : `${n} ta xonadon`),
     inside: "Ichini ko‘rish",
+    tour: {
+      open: "Ichkarida yurib ko‘rish",
+      title: (n: number | string) => `№${n} xonadon ichida`,
+      close: "Yopish",
+      forward: "Oldinga",
+      back: "Orqaga",
+      left: "Chapga burilish",
+      right: "O‘ngga burilish",
+      hint: "Atrofga qarash uchun ekranni suring, yurish uchun tugmalarni bosib turing. Reja va mebel — namuna, haqiqiy loyiha chizmasi emas.",
+    },
     outside: "Tashqi ko‘rinish",
     details: "Batafsil",
     apply: "Ariza qoldirish",
@@ -188,7 +199,8 @@ const uz = {
     rest: "Qolgan summa",
     estimate:
       "Bu taxminiy hisob: ustama va foizlar qo‘shilmagan. Rasmiy bo‘lib to‘lash shartlari hali e’lon qilinmagan.",
-    official: (markup: number) => `Ustama: ${markup}%. Yakuniy shartlar shartnomada belgilanadi.`,
+    official: (markup: number) =>
+      `Ustama: ${markup}%. Boshlang‘ich to‘lov miqdori kelishuv bo‘yicha. Yakuniy shartlar shartnomada belgilanadi.`,
     option: (number: string, block: string, rooms: number) => `№${number} · ${block} · ${rooms} xona`,
     apply: "Shu xonadonga ariza",
   },
@@ -227,7 +239,7 @@ const ru: typeof uz = {
   },
   hero: {
     alt: "Концепт-рендер пятиэтажного жилого комплекса из двух блоков",
-    free: (n) => `Свободных квартир: ${n}`,
+    free: (n) => (SITE.showAvailability ? `Свободных квартир: ${n}` : `Квартир: ${n}`),
     tagline: "жилой комплекс",
     render: "Концепт-рендер",
   },
@@ -341,8 +353,18 @@ const ru: typeof uz = {
     fallbackAlt: "Концепт-рендер комплекса",
     noWebgl: "Ваше устройство не поддерживает 3D. Выбирайте на боковой панели.",
     chooseBlock: "Выберите блок",
-    free: (n) => `свободно: ${n}`,
+    free: (n) => (SITE.showAvailability ? `свободно: ${n}` : `квартир: ${n}`),
     inside: "Посмотреть внутри",
+    tour: {
+      open: "Пройтись по квартире",
+      title: (n) => `Внутри квартиры №${n}`,
+      close: "Закрыть",
+      forward: "Вперёд",
+      back: "Назад",
+      left: "Повернуть налево",
+      right: "Повернуть направо",
+      hint: "Проведите по экрану, чтобы осмотреться, удерживайте кнопки, чтобы идти. Планировка и мебель — пример, не проектный чертёж.",
+    },
     outside: "Вид снаружи",
     details: "Подробнее",
     apply: "Оставить заявку",
@@ -371,7 +393,8 @@ const ru: typeof uz = {
     downSum: "Сумма первого взноса",
     rest: "Остаток",
     estimate: "Это примерный расчёт без наценки и процентов. Официальные условия рассрочки пока не объявлены.",
-    official: (markup) => `Наценка: ${markup}%. Окончательные условия указываются в договоре.`,
+    official: (markup) =>
+      `Наценка: ${markup}%. Размер первого взноса — по договорённости. Окончательные условия указываются в договоре.`,
     option: (number, block, rooms) => `№${number} · ${block} · ${rooms}-комн.`,
     apply: "Заявка на эту квартиру",
   },

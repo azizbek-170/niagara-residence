@@ -98,6 +98,9 @@ export function fromServer(rows: ServerApartment[]): ApartmentUnit[] {
     const { block, floor, area_m2: areaM2 } = row;
     if (!block || block > BUILDINGS.length || !floor || !FLOORS.includes(floor) || !areaM2) return [];
     if (!Number.isInteger(unitIdx) || unitIdx < 1 || unitIdx > PLANS[block - 1].length) return [];
+    // Maketdagi rejaga mos kelmaydigan yozuv (masalan, eski namuna baza) olinmaydi.
+    const plan = PLANS[block - 1][unitIdx - 1];
+    if (plan.rooms !== row.rooms || plan.areaM2 !== areaM2) return [];
     const data = { number: row.number, rooms: row.rooms, areaM2, priceUzs: row.price_uzs, status: row.availability };
     return [{ ...unit(block, floor, unitIdx, data), serverId: row.id }];
   });

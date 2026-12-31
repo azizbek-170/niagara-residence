@@ -62,6 +62,26 @@ uv run --locked ruff check
 
 ## Render'ga joylash
 
+### 0. CRM (ariza formasi ishlashi uchun shart)
+
+Saytdagi ariza CRM API'ga yuboriladi. CRM bo'lmasa, mijoz arizasi hech qayerga tushmaydi.
+
+1. Render'da PostgreSQL bazasi yarating.
+2. Web Service: Language **Docker**, Root Directory bo'sh (ildizdagi `Dockerfile`).
+3. Environment: `DATABASE_URL` (Internal URL, boshi `postgresql+psycopg://` qilib), `JWT_SECRET`
+   (kamida 40 tasodifiy belgi), `ENVIRONMENT=production`, `CORS_ORIGINS=["https://<sayt-manzili>"]`,
+   `ADMIN_PASSWORD` (kamida 12 belgi), `PORT=8001`.
+4. Docker Command:
+   `sh -c "alembic upgrade head && python -m crm.first_start && uvicorn crm.main:app --host 0.0.0.0 --port 8001"`
+5. Sayt xizmatiga `NEXT_PUBLIC_API_BASE_URL=https://<crm-manzili>` qo'shib, qayta build qiling.
+
+`crm.first_start` faqat birinchi marta yozadi: kompaniya, 68 xonadon va `admin` foydalanuvchisi.
+Namuna mijozlar qo'shilmaydi. Haqiqiy bron/sotilgan holatlar CRM'ga kiritilgach,
+`frontend/src/components/landing/site.ts` da `showAvailability: true` qiling.
+Render'ning bepul bazasi muddatli — haqiqiy arizalar uchun pullik tarifni ko'ring.
+
+### Chatbot va sayt
+
 Ikkita alohida xizmat. **Language keyin o'zgarmaydi**, avval to'g'ri tanlang.
 
 | Xizmat | Language | Root | Build | Start |

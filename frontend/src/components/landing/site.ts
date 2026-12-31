@@ -10,6 +10,9 @@ export const SITE = {
   hours: "Har kuni 09:00–19:00",
   mapEmbedUrl: "https://www.google.com/maps?q=41.311723,69.523449&hl=uz&z=16&output=embed",
   socials: [] as { label: string; url: string }[],
+  // Bo'sh/bron/sotilgan holati. Savdo bo'limidan haqiqiy ro'yxat CRM'ga kiritilmaguncha
+  // false: hozirgi holatlar o'ylab chiqarilgan, mehmonga ko'rsatilmaydi.
+  showAvailability: false,
   // Narxlar endi haqiqiy reja narxlari, shuning uchun "namuna narx" yozuvi olib tashlandi.
   demoPrices: false,
   // Kadastr olinguncha 8 oygacha muddatli to'lov; boshlang'ich to'lov kelishuv bo'yicha,
@@ -28,4 +31,13 @@ export const SITE = {
   ] as { uz: string; ru: string; minutes: number }[],
 };
 
-export const RENDER = "/image_61af8ec2.jpg";
+// Quruvchining loyiha renderlari (aparto.uz/en/new-buildings/niagara-residence-334 dan olingan).
+// Saytni ommaga chiqarishdan oldin ulardan foydalanishga ruxsat kerak.
+export const PHOTOS = {
+  corner: "/niagara/burchak.webp",
+  aerial: "/niagara/tepadan.webp",
+  playground: "/niagara/maydoncha.webp",
+  courtyardAerial: "/niagara/hovli-tepadan.webp",
+  gazebos: "/niagara/shiyponlar.webp",
+  facade: "/niagara/fasad.webp",
+};

@@ -55,7 +55,9 @@ export function Specs({ apartment }: { apartment: ApartmentUnit }) {
     [t.spec.rooms, apartment.rooms],
     [t.spec.place, `${t.block(apartment.buildingIndex)}, ${apartment.floor}`],
     [SITE.demoPrices ? t.spec.demoPrice : t.spec.price, t.money(apartment.priceUzs)],
-    [t.spec.status, <StatusChip key="status" status={apartment.status} />],
+    ...(SITE.showAvailability
+      ? [[t.spec.status, <StatusChip key="status" status={apartment.status} />] as [string, React.ReactNode]]
+      : []),
   ];
   return (
     <dl className={s.specs}>
@@ -214,7 +216,7 @@ export function ApartmentPicker({
 
         <div className={s.filterFooter}>
           <div className={s.chips}>
-            {(["all", "available", "reserved", "sold"] as const).map((status) => (
+            {(SITE.showAvailability ? (["all", "available", "reserved", "sold"] as const) : []).map((status) => (
               <button
                 key={status}
                 type="button"

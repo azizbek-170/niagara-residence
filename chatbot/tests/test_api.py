@@ -47,6 +47,21 @@ def catalog_reply(request: httpx.Request) -> httpx.Response:
     return completion(payload["model"], row["javob"], [row["id"]])
 
 
+async def test_requests_over_the_limit_are_refused_without_calling_the_model(settings):
+    calls = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return catalog_reply(request)
+
+    limited = settings.model_copy(update={"requests_per_minute": 2})
+    async with running_client(limited, respond) as client:
+        codes = [(await client.post("/api/ask", json=QUESTION)).status_code for _ in range(3)]
+
+    assert codes == [200, 200, 429]
+    assert len(calls) == 2
+
+
 def completion(model: str, answer: str, ids: list[str], *, usage=None) -> httpx.Response:
     return httpx.Response(
         200,

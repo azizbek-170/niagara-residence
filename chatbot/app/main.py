@@ -8,6 +8,7 @@ from openai import AsyncOpenAI
 
 from app.modules.faq.api import router
 from app.modules.faq.excel import FaqFileError, read_faq
+from app.modules.faq.limit import RateLimit
 from app.modules.faq.openrouter import OpenRouterChat, load_parameters, openrouter_client
 from app.modules.faq.service import AskFaq
 from app.settings import PROJECT_ROOT, Settings
@@ -24,6 +25,10 @@ def create_app(settings: Settings | None = None, *, sdk: AsyncOpenAI | None = No
         async with sdk_client as client:
             chat = OpenRouterChat(client, config.openrouter_model, parameters)
             app.state.faq = AskFaq(excel_path, chat)
+            app.state.limits = (
+                RateLimit(config.requests_per_minute, 60),
+                RateLimit(config.requests_per_day, 86_400),
+            )
             yield
 
     app = FastAPI(title="Niagara Residence AI yordamchisi", lifespan=lifespan)

@@ -10,6 +10,12 @@ router = APIRouter(prefix="/api", tags=["FAQ"])
 
 @router.post("/ask")
 async def ask(data: Question, request: Request) -> AnswerResponse:
+    limits = request.app.state.limits
+    wait = max(limit.retry_after() for limit in limits)
+    if wait:
+        raise HTTPException(429, "So‘rovlar ko‘p.", headers={"Retry-After": str(wait)})
+    for limit in limits:
+        limit.hit()
     faq: AskFaq = request.app.state.faq
     try:
         return await faq.execute(data.question, data.history)

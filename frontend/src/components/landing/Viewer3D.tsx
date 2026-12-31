@@ -7,8 +7,10 @@ import { Specs } from "./ApartmentPicker";
 import type { ViewMode3D } from "./complexStage";
 import { FloorPlan } from "./FloorPlan";
 import { useI18n } from "./i18n";
-import { RENDER } from "./site";
+import { PHOTOS, SITE } from "./site";
 import s from "./landing.module.css";
+
+const Walkthrough = dynamic(() => import("./Walkthrough"), { ssr: false });
 
 function Loading() {
   const { t } = useI18n();
@@ -61,6 +63,7 @@ export function Viewer3D({
   );
   const webgl = useSyncExternalStore(subscribeNever, hasWebgl, () => true);
   const [near, setNear] = useState(false);
+  const [touring, setTouring] = useState(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
 
   const selected = apartments.find((a) => a.id === selectedId) ?? apartments[0];
@@ -119,7 +122,7 @@ export function Viewer3D({
           {!webgl ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={RENDER} alt={t.viewer.fallbackAlt} />
+              <img src={PHOTOS.aerial} alt={t.viewer.fallbackAlt} />
               <p className={s.empty}>{t.viewer.noWebgl}</p>
             </>
           ) : near ? (
@@ -175,12 +178,18 @@ export function Viewer3D({
               <div className={s.chips}>
                 {neighbours.map((a) => (
                   <button key={a.id} type="button" aria-pressed={a.id === selected.id} onClick={() => onSelect(a.id)}>
-                    №{a.number} · {t.status[a.status]}
+                    №{a.number}
+                    {SITE.showAvailability && ` · ${t.status[a.status]}`}
                   </button>
                 ))}
               </div>
               <FloorPlan rooms={selected.rooms} mirrored={Number(selected.id.split("-").pop()) % 2 === 0} className={s.panelPlan} />
               <Specs apartment={selected} />
+              {webgl && (
+                <button type="button" className={s.outlineButton} onClick={() => setTouring(true)}>
+                  {t.viewer.tour.open}
+                </button>
+              )}
               <button
                 type="button"
                 className={s.outlineButton}
@@ -196,10 +205,16 @@ export function Viewer3D({
         </aside>
       </div>
 
+      {touring && <Walkthrough apartment={selected} onClose={() => setTouring(false)} />}
+
       <p className={s.legend}>
-        <span className={s.legendAvailable}>{t.status.available}</span>
-        <span className={s.legendReserved}>{t.status.reserved}</span>
-        <span className={s.legendSold}>{t.status.sold}</span>
+        {SITE.showAvailability && (
+          <>
+            <span className={s.legendAvailable}>{t.status.available}</span>
+            <span className={s.legendReserved}>{t.status.reserved}</span>
+            <span className={s.legendSold}>{t.status.sold}</span>
+          </>
+        )}
         <span>{t.viewer.note}</span>
       </p>
     </section>
