@@ -1,0 +1,1307 @@
+.root {
+  --wine: #3a0515;
+  --wine-soft: #55182b;
+  --gold: #d0ad6b;
+  --gold-deep: #85652a; /* oq fonda o‘qiladigan oltin */
+  --cream: #fbf6ea;
+  --muted: #6e4a55;
+  --line: #eadfdf;
+  --pad: clamp(16px, 5vw, 72px);
+  width: 100%;
+  background: #fff;
+  color: var(--wine);
+}
+
+:global(html) {
+  scroll-behavior: smooth;
+}
+
+.root [id] {
+  scroll-margin-top: 76px;
+}
+
+.root a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.root button,
+.root select,
+.root input {
+  font: inherit;
+}
+
+.root button {
+  cursor: pointer;
+}
+
+.root :focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Sarlavha paneli ---------- */
+.header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 var(--pad);
+  background: var(--wine);
+  color: #fff;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mark,
+.heroMark {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.mark {
+  width: 34px;
+  height: 34px;
+}
+
+.pills {
+  display: flex;
+  gap: 10px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.pill:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.nav {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.nav a:hover,
+.nav button:hover {
+  color: var(--gold);
+}
+
+.nav button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.favButton,
+.burger {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+}
+
+.favButton {
+  font-size: 18px;
+}
+
+.phone {
+  color: var(--gold);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.burger {
+  display: none;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+/* ---------- Bosh ekran ---------- */
+.hero {
+  position: relative;
+  height: max(560px, 100svh);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--wine);
+  color: #fff;
+  text-align: center;
+}
+
+.heroImage {
+  object-fit: cover;
+  filter: brightness(0.7) sepia(0.28) saturate(1.15);
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 52%, rgb(58 5 21 / 0.62), transparent 48%),
+    linear-gradient(rgb(58 5 21 / 0.25), rgb(58 5 21 / 0.1) 50%, rgb(58 5 21 / 0.85));
+}
+
+.badge {
+  position: absolute;
+  z-index: 1;
+  top: 100px;
+  left: var(--pad);
+  padding: 10px 18px;
+  background: rgb(58 5 21 / 0.78);
+  font-size: 13px;
+}
+
+.heroTitle {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 16px;
+}
+
+.heroMark {
+  width: 86px;
+  height: 86px;
+  stroke-width: 1.2;
+}
+
+.heroTitle h1 {
+  margin: 12px 0 0;
+  font-size: clamp(40px, 8vw, 84px);
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.heroTitle p {
+  margin: 0 0 28px;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+
+.renderNote {
+  position: absolute;
+  z-index: 1;
+  right: var(--pad);
+  bottom: 18px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+/* ---------- Tugmalar ---------- */
+.goldButton,
+.solidButton,
+.outlineButton,
+.moreButton {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 30px;
+  border-radius: 999px;
+  border: 1px solid var(--wine);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.root .goldButton {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--wine);
+}
+
+.solidButton {
+  background: var(--wine);
+  color: #fff;
+}
+
+.solidButton:hover {
+  background: var(--wine-soft);
+}
+
+.outlineButton {
+  background: transparent;
+  color: var(--wine);
+}
+
+.outlineButton:hover,
+.moreButton:hover {
+  background: var(--wine);
+  color: #fff;
+}
+
+.moreButton {
+  display: flex;
+  margin: 32px auto 0;
+  background: transparent;
+  color: var(--wine);
+}
+
+/* ---------- Umumiy bo‘lim ---------- */
+.section {
+  padding: 80px var(--pad);
+}
+
+.title,
+.titleLight {
+  margin: 0 0 32px;
+  color: var(--gold-deep);
+  font-size: clamp(28px, 3.4vw, 42px);
+  font-weight: 700;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.titleLight {
+  color: #fff;
+}
+
+/* ---------- Majmua haqida ---------- */
+.about {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 56px;
+  align-items: center;
+  padding: 80px var(--pad);
+  background: var(--wine);
+  color: #fff;
+}
+
+.about .title {
+  color: var(--gold);
+}
+
+.lead {
+  max-width: 56ch;
+  line-height: 1.75;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 16px;
+  margin: 36px 0;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.stats dd {
+  margin: 0;
+  color: var(--gold);
+  font-size: clamp(24px, 3vw, 38px);
+  white-space: nowrap;
+}
+
+.stats dt {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.addressBar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  background: rgb(255 255 255 / 0.07);
+  font-size: 14px;
+}
+
+.addressBar span:last-child {
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.aboutImage {
+  width: 100%;
+  height: auto;
+  max-height: 560px;
+  object-fit: cover;
+}
+
+/* ---------- Majmua sxemasi ---------- */
+.scheme {
+  padding: 40px var(--pad);
+  background: #f4f1ee;
+}
+
+.scheme svg {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+}
+
+.block rect {
+  fill: #fff;
+  stroke: var(--wine);
+  stroke-width: 2;
+}
+
+.block text {
+  fill: var(--wine);
+}
+
+.block:hover rect,
+.block:focus-visible rect {
+  fill: var(--wine);
+}
+
+.block:hover text,
+.block:focus-visible text {
+  fill: #fff;
+}
+
+.schemeFooter h2 {
+  margin: 12px 0 4px;
+  font-size: 22px;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.schemeFooter p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- Forma ---------- */
+.callback {
+  padding: 80px var(--pad);
+  text-align: center;
+  background:
+    linear-gradient(115deg, transparent 30%, rgb(120 100 105 / 0.09) 33%, transparent 37%),
+    linear-gradient(70deg, transparent 55%, rgb(120 100 105 / 0.08) 57%, transparent 62%),
+    linear-gradient(160deg, #fdfcfb, #efecea 45%, #fbfaf9 70%, #f0edeb);
+}
+
+.callback .title {
+  margin-bottom: 12px;
+}
+
+.callback > p {
+  margin: 0 0 28px;
+}
+
+.form,
+.formStacked {
+  display: grid;
+  gap: 16px 24px;
+  text-align: left;
+}
+
+.form {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 920px;
+  margin: 0 auto;
+  align-items: end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field input {
+  min-height: 46px;
+  border: 0;
+  border-bottom: 1px solid var(--muted);
+  border-radius: 0;
+  background: transparent;
+  color: var(--wine);
+  font-size: 16px;
+}
+
+.consent,
+.demoNote,
+.feedbackOk,
+.feedbackError {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+}
+
+.consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.consent input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--wine);
+}
+
+.demoNote {
+  color: var(--muted);
+}
+
+.feedbackOk,
+.feedbackError {
+  padding: 12px 16px;
+  border-radius: 8px;
+}
+
+.feedbackOk {
+  background: #e7f3ec;
+  color: #14532d;
+}
+
+.feedbackError {
+  background: #fde8e8;
+  color: #7f1d1d;
+}
+
+/* ---------- Arxitektura ---------- */
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.feature {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 28px;
+}
+
+.feature h3 {
+  margin: 24px 16px 8px;
+  color: var(--gold);
+  font-size: 20px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.feature p {
+  margin: 0 16px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.featureImage {
+  aspect-ratio: 4 / 3.6;
+  background-size: 250%;
+}
+
+.featureDark {
+  background: var(--wine);
+  color: #fff;
+}
+
+.featureSoft {
+  margin-top: 16px;
+  background: var(--wine-soft);
+  color: #fff;
+}
+
+.featureLight {
+  flex-direction: column-reverse;
+  background: var(--cream);
+}
+
+.featureLight h3 {
+  color: var(--gold-deep);
+  order: 2;
+}
+
+.featureLight p {
+  order: 1;
+  margin-bottom: 24px;
+}
+
+.featureLight .featureImage {
+  order: 0;
+}
+
+/* ---------- Galereya ---------- */
+.gallery {
+  padding: 72px var(--pad);
+  background: linear-gradient(160deg, #2b1a1f, #4a3a3e 55%, #241318);
+  color: #fff;
+}
+
+.galleryGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: 32px;
+  align-items: center;
+}
+
+.galleryText h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.galleryText p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.arrows {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 40px;
+}
+
+.arrows button {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+  font-size: 22px;
+}
+
+.slide {
+  aspect-ratio: 16 / 9;
+  background-size: 190%;
+}
+
+/* ---------- Xonadon tanlash ---------- */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding: 24px;
+  margin-bottom: 32px;
+  box-shadow: 0 10px 40px rgb(58 5 21 / 0.1);
+}
+
+.filterBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.filterBox legend {
+  padding: 0 4px;
+}
+
+.filterBox select,
+.filterBox input {
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  background: #fff;
+  color: var(--wine);
+  font-size: 14px;
+}
+
+.range {
+  display: flex;
+  gap: 8px;
+}
+
+.roomButtons {
+  display: flex;
+}
+
+.roomButtons button {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--wine);
+  font-size: 14px;
+}
+
+.roomButtons button:last-child {
+  border-right: 0;
+}
+
+.roomButtons button[aria-pressed="true"] {
+  background: var(--wine);
+  color: #fff;
+}
+
+.filterFooter {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--wine);
+  font-size: 13px;
+}
+
+.chips button[aria-pressed="true"] {
+  background: var(--wine);
+  border-color: var(--wine);
+  color: #fff;
+}
+
+.filterFooter .chips {
+  flex: 1;
+}
+
+.found {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 20px;
+  border: 1px solid var(--line);
+}
+
+.card:hover {
+  box-shadow: 0 14px 36px rgb(58 5 21 / 0.12);
+}
+
+.heart {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--wine);
+  font-size: 20px;
+}
+
+.plan {
+  width: 100%;
+  height: 170px;
+  margin-top: 20px;
+}
+
+.planLarge {
+  width: 100%;
+  height: auto;
+}
+
+.specs {
+  margin: 0;
+  font-size: 13px;
+}
+
+.specs div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.specs dt {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.specs dt::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px dotted #c8b4ba;
+}
+
+.specs dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.statusAvailable {
+  background: #e7f3ec;
+  color: #14532d;
+}
+
+.statusReserved {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.statusSold {
+  background: #fde8e8;
+  color: #7f1d1d;
+}
+
+.empty {
+  padding: 32px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.dialog {
+  width: min(860px, calc(100vw - 24px));
+  max-height: calc(100svh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: var(--wine);
+}
+
+.dialog::backdrop {
+  background: rgb(30 3 11 / 0.7);
+}
+
+.dialogBody {
+  padding: 24px;
+}
+
+.dialogHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.dialogHeader h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.dialogGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 16px;
+}
+
+/* ---------- 3D maket ---------- */
+.viewerHint {
+  margin: -20px 0 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.viewerTabs {
+  margin-bottom: 16px;
+}
+
+.viewerGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.stageWrap {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(#dbe6ee, #f3efe8 55%, #e9e2d6);
+}
+
+.stageWrap img {
+  display: block;
+  width: 100%;
+}
+
+.stage {
+  position: relative;
+  height: clamp(460px, 76vh, 680px);
+}
+
+.stage canvas {
+  display: block;
+}
+
+.labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.blockLabel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 82px;
+  min-height: 44px;
+  padding: 5px 14px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: var(--wine);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.35;
+  pointer-events: auto;
+}
+
+.blockLabel strong {
+  font-size: 13px;
+}
+
+.blockLabel:hover {
+  background: var(--wine-soft);
+}
+
+.aptLabel {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #14532d;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.aptLabel[data-status="reserved"] {
+  background: #92400e;
+}
+
+.aptLabel[data-status="sold"] {
+  background: #991b1b;
+}
+
+.roomLabel {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.88);
+  color: var(--wine);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.floorRail {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.85);
+}
+
+.floorRail button,
+.camera button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--wine);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.floorRail button:hover,
+.camera button:hover {
+  background: var(--cream);
+}
+
+.floorRail button[aria-pressed="true"] {
+  background: var(--wine);
+  color: #fff;
+}
+
+.camera {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  background: rgb(255 255 255 / 0.9);
+}
+
+.camera button {
+  font-size: 17px;
+}
+
+.unitPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.unitPanel h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.panelPlan {
+  width: 100%;
+  max-height: 190px;
+}
+
+.blockList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blockList button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--wine);
+  font-weight: 700;
+}
+
+.blockList button span:last-child {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.blockList button:hover {
+  border-color: var(--wine);
+  background: var(--cream);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.legend span[class]::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+}
+
+.legendAvailable::before {
+  background: #16a34a;
+}
+
+.legendReserved::before {
+  background: #e08a06;
+}
+
+.legendSold::before {
+  background: #dc2626;
+}
+
+/* ---------- Pastki qism ---------- */
+.footer {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+.footerInfo {
+  padding: 56px var(--pad);
+  background: var(--wine);
+  color: #fff;
+  font-size: 14px;
+}
+
+.footerInfo h2 {
+  margin: 0 0 20px;
+  color: var(--gold);
+  font-size: 24px;
+  text-transform: uppercase;
+}
+
+.socials {
+  display: flex;
+  gap: 16px;
+  color: var(--gold);
+}
+
+.footerActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.toTop {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.copyright {
+  margin: 40px 0 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.footerMap {
+  display: grid;
+  place-items: center;
+  min-height: 340px;
+  background: repeating-linear-gradient(45deg, #f4f1ee 0 18px, #efebe8 18px 36px);
+  color: var(--muted);
+  text-align: center;
+  font-size: 14px;
+}
+
+.footerMap iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.footerMap p {
+  padding: 24px;
+}
+
+/* ---------- Kichik ekranlar ---------- */
+@media (max-width: 1240px) {
+  .pills {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .burger {
+    display: inline-block;
+  }
+
+  .nav {
+    position: fixed;
+    inset: 76px 0 auto;
+    display: none;
+    flex-direction: column;
+    padding: 16px;
+    background: var(--wine);
+    font-size: 16px;
+  }
+
+  .nav a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .navOpen {
+    display: flex;
+  }
+
+  .about,
+  .galleryGrid,
+  .footer,
+  .features,
+  .dialogGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .viewerGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage {
+    height: clamp(420px, 62vh, 560px);
+  }
+
+  .featureSoft {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .filters,
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters {
+    padding: 16px;
+  }
+
+  .filterFooter .chips {
+    flex-basis: 100%;
+  }
+
+  .scheme {
+    padding-inline: 8px;
+  }
+
+  /* SVG kichrayganda blok yozuvlari o‘qiladigan qolsin. */
+  .block text {
+    font-size: 26px;
+  }
+
+  .schemeFooter {
+    padding-inline: 8px;
+  }
+
+  .floorRail {
+    top: 8px;
+    left: 8px;
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .floorRail button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .blockLabel {
+    justify-content: center;
+    min-width: 0;
+    min-height: 34px;
+    padding: 3px 8px;
+  }
+
+  .stage {
+    height: clamp(380px, 58vh, 470px);
+  }
+
+  .camera {
+    gap: 2px;
+    padding: 4px 2px;
+  }
+
+  .blockLabel span {
+    display: none;
+  }
+
+  .roomLabel {
+    font-size: 9px;
+    padding: 1px 4px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, auto);
+  }
+
+  .phone {
+    display: none;
+  }
+
+  .about,
+  .section,
+  .callback,
+  .gallery {
+    padding-top: 56px;
+    padding-bottom: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html) {
+    scroll-behavior: auto;
+  }
+}
