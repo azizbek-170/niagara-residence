@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { PLANS } from "./FloorPlan";
+import { floorPlane, furnishRoom } from "./furniture";
 
 export const FLOOR_H = 1.15;
 export const BLOCK_W = 8;
@@ -483,47 +484,6 @@ export interface Interior {
   labels: { text: string; position: THREE.Vector3 }[];
 }
 
-export function furnish(parent: THREE.Group, label: string, w: number, d: number, m: Materials) {
-  const set = new THREE.Group();
-  const size = Math.min(1, w / 1.35, d / 1.35);
-  set.scale.setScalar(size);
-  parent.add(set);
-  const add = (material: THREE.Material, shape: Box) => box(set, material, shape, false);
-
-  if (label === "Mehmonxona") {
-    add(m.gold, [1.15, 0.02, 0.85, 0, 0.08, 0]);
-    add(m.sofa, [1.1, 0.2, 0.42, 0, 0.17, 0.4]);
-    add(m.sofa, [1.1, 0.26, 0.12, 0, 0.34, 0.58]);
-    add(m.sofa, [0.13, 0.22, 0.42, -0.56, 0.28, 0.4]);
-    add(m.sofa, [0.13, 0.22, 0.42, 0.56, 0.28, 0.4]);
-    add(m.wood, [0.5, 0.16, 0.3, 0, 0.16, -0.05]);
-    add(m.dark, [0.9, 0.2, 0.18, 0, 0.17, -0.55]);
-    add(m.dark, [0.72, 0.4, 0.04, 0, 0.5, -0.6]);
-  } else if (label === "Oshxona") {
-    add(m.white, [1.0, 0.36, 0.3, 0, 0.24, -0.48]);
-    add(m.wood, [1.02, 0.04, 0.32, 0, 0.44, -0.48]);
-    add(m.dark, [0.24, 0.02, 0.2, -0.25, 0.47, -0.48]);
-    add(m.wood, [0.6, 0.05, 0.42, 0, 0.32, 0.22]);
-    add(m.dark, [0.08, 0.26, 0.08, 0, 0.18, 0.22]);
-    for (const x of [-0.46, 0.46]) add(m.sofa, [0.22, 0.24, 0.22, x, 0.18, 0.22]);
-  } else if (label === "Yotoqxona") {
-    add(m.wood, [0.82, 0.16, 1.05, 0, 0.14, 0.02]);
-    add(m.white, [0.76, 0.1, 0.98, 0, 0.27, 0.02]);
-    add(m.blanket, [0.78, 0.04, 0.58, 0, 0.34, 0.22]);
-    add(m.white, [0.52, 0.08, 0.2, 0, 0.36, -0.34]);
-    add(m.wood, [0.82, 0.42, 0.07, 0, 0.27, -0.54]);
-    add(m.wood, [0.2, 0.22, 0.22, 0.54, 0.18, -0.38]);
-  } else if (label === "Hammom") {
-    add(m.white, [0.9, 0.26, 0.48, 0, 0.19, -0.35]);
-    add(m.water, [0.76, 0.02, 0.34, 0, 0.33, -0.35]);
-    add(m.white, [0.3, 0.3, 0.22, -0.3, 0.21, 0.42]);
-    add(m.white, [0.24, 0.2, 0.3, 0.32, 0.16, 0.4]);
-  } else {
-    add(m.wood, [0.6, 0.5, 0.22, 0, 0.31, -0.42]);
-    add(m.gold, [0.34, 0.02, 0.7, 0, 0.08, 0.2]);
-  }
-}
-
 export function buildInterior(rooms: number, unit: number, m: Materials): Interior {
   const width = BLOCK_W / 2 - 0.14;
   const depth = BLOCK_D - 0.14;
@@ -534,6 +494,9 @@ export function buildInterior(rooms: number, unit: number, m: Materials): Interi
   const seen = new Set<string>();
 
   box(group, m.stone, [width + 0.14, 0.1, depth + 0.14, 0, 0.02, 0], false);
+  // Maket birligi / metr: xonadonning taxminiy haqiqiy kengligiga nisbatan.
+  const area = { 1: 43, 2: 58, 3: 74 }[rooms] ?? 43;
+  const scale = width / (180 * Math.sqrt(area / (180 * 130)));
 
   const wall = (x1: number, z1: number, x2: number, z2: number) => {
     const key = [x1, z1, x2, z2].map((v) => v.toFixed(2)).join();
@@ -551,7 +514,7 @@ export function buildInterior(rooms: number, unit: number, m: Materials): Interi
       height,
       horizontal ? thickness : length,
     ).translate(0, height / 2, 0);
-    const item = mesh(group, geometry, normal ? m.brick : m.band, (x1 + x2) / 2, 0.07, (z1 + z2) / 2, false);
+    const item = mesh(group, geometry, normal ? m.trim : m.wall, (x1 + x2) / 2, 0.07, (z1 + z2) / 2, false);
     if (normal) walls.push({ mesh: item, normal });
   };
 
@@ -562,17 +525,18 @@ export function buildInterior(rooms: number, unit: number, m: Materials): Interi
     const x = -width / 2 + ((left - 10) / 180) * width + w / 2;
     // Kamera old tomondan qaraydi: reja yon paneldagi 2D sxema bilan bir xil yo‘nalishda ko‘rinadi.
     const z = -depth / 2 + ((py - 10) / 130) * depth + d / 2;
-    const floor = label === "Hammom" ? m.bath : label === "Oshxona" || label === "Dahliz" ? m.tile : m.parquet;
-    box(group, floor, [w, 0.02, d, x, 0.08, z], false);
+    const floor = floorPlane(label, w, d, scale);
+    floor.position.set(x, 0.09, z);
+    group.add(floor);
     wall(x - w / 2, z - d / 2, x + w / 2, z - d / 2);
     wall(x - w / 2, z + d / 2, x + w / 2, z + d / 2);
     wall(x - w / 2, z - d / 2, x - w / 2, z + d / 2);
     wall(x + w / 2, z - d / 2, x + w / 2, z + d / 2);
 
-    const holder = new THREE.Group();
-    holder.position.set(x, 0.02, z);
-    group.add(holder);
-    furnish(holder, label, w, d, m);
+    const furniture = furnishRoom(label, w / scale, d / scale);
+    furniture.scale.setScalar(scale);
+    furniture.position.set(x, 0.09, z);
+    group.add(furniture);
     labels.push({ text: label, position: new THREE.Vector3(x, 0.75, z) });
   }
 

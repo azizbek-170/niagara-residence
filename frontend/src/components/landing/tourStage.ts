@@ -1,7 +1,9 @@
 // Xonadon ichida ko‘z balandligida yurish (konsept). O‘lchamlar metrda.
 import * as THREE from "three";
-import { createMaterials, furnish } from "./complexModel";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { createMaterials } from "./complexModel";
 import { PLANS } from "./FloorPlan";
+import { curtainMaterial, disposeFurniture, floorPlane, furnishRoom, Side } from "./furniture";
 
 const HEIGHT = 3; // shift balandligi
 const EYE = 1.6;
@@ -96,12 +98,19 @@ export function createTour(
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
   host.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xdbe7ef);
   const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 100);
   camera.rotation.order = "YXZ";
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9a48a, 1.7));
+  // Muhit aksi: metall, ko‘zgu va yaltiroq yuzalar jonli ko‘rinadi.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const environment = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  pmrem.dispose();
+  scene.environment = environment.texture;
+  scene.environmentIntensity = 0.55;
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x8d7a66, 0.8));
 
   const m = createMaterials();
   const paint = new THREE.MeshLambertMaterial({ color: 0xf1ece3 });
@@ -159,23 +168,29 @@ export function createTour(
     const d = room.z2 - room.z1;
     const x = (room.x1 + room.x2) / 2;
     const z = (room.z1 + room.z2) / 2;
-    const floor = room.label === "Hammom" ? m.bath : room.label === "Oshxona" || room.label === "Dahliz" ? m.tile : m.parquet;
-    box(floor, w, 0.04, d, x, -0.02, z);
+    const floor = floorPlane(room.label, w, d);
+    floor.position.set(x, 0, z);
+    scene.add(floor);
     box(ceiling, w, 0.04, d, x, HEIGHT + 0.02, z);
     box(m.gold, 0.5, 0.04, 0.5, x, HEIGHT - 0.03, z); // chiroq
-    const lamp = new THREE.PointLight(0xffe9c4, 3.5, 7);
+    const lamp = new THREE.PointLight(0xffdfae, 4, 7);
     lamp.position.set(x, HEIGHT - 0.4, z);
     scene.add(lamp);
 
-    // Mebel maketdagi bilan bir xil, haqiqiy o‘lchamga kattalashtiriladi.
-    const scale = Math.min(2, w / 1.4, d / 1.4);
-    const holder = new THREE.Group();
-    holder.position.set(x, -0.07 * scale, z);
-    holder.scale.setScalar(scale);
-    scene.add(holder);
-    // Dahlizda faqat gilamcha: mebel eshiklarni to‘sib qo‘ymasin.
-    if (room.label === "Dahliz") box(m.gold, Math.min(1, w * 0.5), 0.02, Math.min(1.6, d * 0.5), x, 0.01, z);
-    else furnish(holder, room.label, 10, 10, m);
+    // Eshik bor devorlar: asosiy mebel ularning oldiga qo‘yilmaydi.
+    const blocked = doors.flatMap((door): Side[] => {
+      const middle = (door.from + door.to) / 2;
+      if (door.axis === "z") {
+        if (middle < room.z1 || middle > room.z2) return [];
+        return same(door.at, room.x1) ? ["w"] : same(door.at, room.x2) ? ["e"] : [];
+      }
+      if (middle < room.x1 || middle > room.x2) return [];
+      return same(door.at, room.z1) ? ["n"] : same(door.at, room.z2) ? ["s"] : [];
+    });
+    if (room === entrance) blocked.push("s");
+    const furniture = furnishRoom(room.label, w - WALL, d - WALL, blocked);
+    furniture.position.set(x, 0, z);
+    scene.add(furniture);
 
     // Derazalar 2D sxemadagidek old devorda.
     if (same(room.z1, bounds.z1)) {
@@ -186,6 +201,15 @@ export function createTour(
       box(green, width, 0.42, 0.02, x, 1.08, face + 0.035);
       box(m.white, 0.05, 1.54, 0.02, x, 1.62, face + 0.05);
       box(m.white, width + 0.3, 0.06, 0.18, x, 0.82, face + 0.08);
+      // Parda
+      box(m.gold, width + 0.7, 0.03, 0.03, x, 2.58, face + 0.14);
+      for (const side of [-1, 1]) {
+        for (let fold = 0; fold < 4; fold++) {
+          const item = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 2.5, 10), curtainMaterial());
+          item.position.set(x + side * (width / 2 + 0.04 + fold * 0.07), 1.32, face + 0.14);
+          scene.add(item);
+        }
+      }
     }
   });
   // Kirish eshigi.
@@ -298,6 +322,8 @@ export function createTour(
         if (node instanceof THREE.Mesh) node.geometry.dispose();
       });
       [...Object.values(m), paint, ceiling, sky, green].forEach((material) => material.dispose());
+      environment.dispose();
+      disposeFurniture();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
