@@ -103,7 +103,26 @@ def stage(lead_id: int, data: StageChange, user: WriterDep, session: SessionDep)
     if data.stage != lead.stage and data.stage not in ALLOWED[lead.stage]:
         raise HTTPException(409, "Bosqich tartibi noto‘g‘ri")
     if data.stage == "won" and lead.stage != "won":
-        raise HTTPException(409, "Sotuv bron tasdiqlangandan keyin yakunlanadi")
+        # A sale closes only a booked apartment, and marks it sold in the same transaction.
+        apartment = session.exec(
+            select(Apartment)
+            .where(
+                Apartment.company_id == user.company_id, Apartment.id == lead.apartment_id
+            )
+            .with_for_update()
+        ).first()
+        if apartment is None or apartment.availability != "reserved":
+            raise HTTPException(409, "Sotuvni yakunlash uchun avval xonadonni bron qiling")
+        apartment.availability = "sold"
+        session.add(apartment)
+        session.add(
+            Audit(
+                company_id=user.company_id,
+                actor_id=user.id,
+                action="apartment.status.sold",
+                resource_id=apartment.id,
+            )
+        )
     lead.stage = data.stage
     lead.version += 1
     session.add(lead)

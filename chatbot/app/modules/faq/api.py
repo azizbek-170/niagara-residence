@@ -1,3 +1,5 @@
+from secrets import compare_digest
+
 from fastapi import APIRouter, HTTPException, Request
 
 from app.modules.faq.excel import FaqFileError
@@ -10,6 +12,10 @@ router = APIRouter(prefix="/api", tags=["FAQ"])
 
 @router.post("/ask")
 async def ask(data: Question, request: Request) -> AnswerResponse:
+    # Kalitsiz so'rov chegarani sarflamasligi uchun avval kalit tekshiriladi.
+    key = request.app.state.api_key
+    if key and not compare_digest(request.headers.get("x-api-key", "").encode(), key.encode()):
+        raise HTTPException(401, "Ruxsat yo‘q.")
     limits = request.app.state.limits
     wait = max(limit.retry_after() for limit in limits)
     if wait:

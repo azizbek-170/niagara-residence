@@ -6,11 +6,16 @@ from time import monotonic
 
 from fastapi import HTTPException, Request
 
+from .config import settings
+
 _hits: dict[str, deque[float]] = {}
 _lock = Lock()
 
 
 def client_ip(request: Request) -> str:
+    header = settings().client_ip_header
+    if header and request.headers.get(header):
+        return request.headers[header].strip()[:64]
     return request.client.host if request.client else "unknown"
 
 

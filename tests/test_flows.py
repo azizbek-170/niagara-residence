@@ -4,6 +4,7 @@ from sqlmodel import Session
 
 from crm import public
 from crm.auth import passwords
+from crm.config import settings
 from crm.db import engine
 from crm.identity import User
 from crm.models import Company
@@ -159,3 +160,54 @@ def test_internal_error_keeps_cors_headers(client, monkeypatch):
 def test_fake_endpoints_are_gone(client):
     assert client.get("/api/v1/audit-logs").status_code == 404
     assert client.post("/api/v1/deals/1/close-sale", json={}).status_code == 404
+
+
+def test_booking_and_sale(client, login):
+    seller, viewer, admin = login("demo.sotuvchi"), login("demo.kuzatuvchi"), login("demo.admin")
+    free = next(unit for unit in apartments(client) if unit["availability"] == "available")
+    status_url = f"{CRM}/inventory/apartments/{free['id']}/status"
+
+    def set_status(new, expected, headers):
+        body = {"availability": new, "expected_availability": expected}
+        return client.patch(status_url, json=body, headers=headers)
+
+    lead_url = f"{CRM}/arizalar/{submit(client, free['id']).json()['id']}"
+
+    def move(stage, version):
+        body = {"stage": stage, "expected_version": version}
+        return client.patch(f"{lead_url}/stage", json=body, headers=seller)
+
+    assert move("contacted", 1).status_code == 200
+    assert move("viewing", 2).status_code == 200
+    assert move("won", 3).status_code == 409  # not booked yet
+    assert set_status("reserved", "available", viewer).status_code == 403
+    assert set_status("sold", "available", admin).status_code == 409  # booking comes first
+    assert set_status("reserved", "available", seller).status_code == 200
+    assert set_status("reserved", "available", seller).status_code == 409  # stale
+    assert set_status("sold", "reserved", seller).status_code == 403
+    assert submit(client, free["id"], phone="+998909998877").status_code == 409
+    assert move("won", 3).status_code == 200
+    unit = client.get(f"{PUBLIC}/kvartiralar/{free['id']}").json()
+    assert unit["availability"] == "sold"
+    assert set_status("available", "sold", seller).status_code == 403
+    assert set_status("available", "sold", admin).status_code == 200
+
+
+def test_new_lead_is_announced_once(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(public.notify, "new_lead", lambda *args: sent.append(args))
+    submit(client, None)
+    submit(client, None)
+    assert [args[2] for args in sent] == ["+998901112233"]
+
+
+def test_visitor_address_header_is_used_only_when_configured(client, monkeypatch):
+    def send(number, address):
+        body = {"full_name": "Test Xaridor", "phone": f"+99890000{number:04d}", "consent": True}
+        headers = {"cf-connecting-ip": address}
+        return client.post(f"{PUBLIC}/arizalar", json=body, headers=headers).status_code
+
+    # Not configured: changing the header does not get round the limit.
+    assert [send(i, f"10.0.0.{i}") for i in range(11)][-1] == 429
+    monkeypatch.setattr(settings(), "client_ip_header", "cf-connecting-ip")
+    assert send(50, "10.0.0.50") == 201

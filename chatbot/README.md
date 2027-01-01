@@ -70,7 +70,9 @@ Saytdagi ariza CRM API'ga yuboriladi. CRM bo'lmasa, mijoz arizasi hech qayerga t
 2. Web Service: Language **Docker**, Root Directory bo'sh (ildizdagi `Dockerfile`).
 3. Environment: `DATABASE_URL` (Internal URL, boshi `postgresql+psycopg://` qilib), `JWT_SECRET`
    (kamida 40 tasodifiy belgi), `ENVIRONMENT=production`, `CORS_ORIGINS=["https://<sayt-manzili>"]`,
-   `ADMIN_PASSWORD` (kamida 12 belgi), `PORT=8001`.
+   `ADMIN_PASSWORD` (kamida 12 belgi), `PORT=8001`, `CLIENT_IP_HEADER=cf-connecting-ip`
+   (busiz barcha mehmonlar bitta manzil hisoblanib, ariza cheklovi hammaga umumiy bo'ladi).
+   Telegram xabari uchun: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 4. Docker Command:
    `sh -c "alembic upgrade head && python -m crm.first_start && uvicorn crm.main:app --host 0.0.0.0 --port 8001"`
 5. Sayt xizmatiga `NEXT_PUBLIC_API_BASE_URL=https://<crm-manzili>` qo'shib, qayta build qiling.
@@ -89,10 +91,13 @@ Ikkita alohida xizmat. **Language keyin o'zgarmaydi**, avval to'g'ri tanlang.
 | Backend | Python 3 | `chatbot` | `uv sync --frozen && uv cache prune --ci` | `uv run --no-sync uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT` |
 | Sayt | Node | `frontend` | `npm ci && npm run build` | `npm run start` |
 
-1. **Avval backend.** Environment: `OPENROUTER_TOKEN`, `OPENROUTER_MODEL`, `PYTHON_VERSION=3.14`.
+1. **Avval backend.** Environment: `OPENROUTER_TOKEN`, `OPENROUTER_MODEL`, `PYTHON_VERSION=3.14`,
+   `CHATBOT_API_KEY` (uzun tasodifiy qiymat).
    Health Check Path: `/health/live`. Qiymatlarni xizmatning **o'z** Environment bo'limiga yozing.
 2. Backend `/health` da `{"status":"ok"}` bergach, saytni yarating:
-   `CHATBOT_API_URL` = backend manzili (oxirida `/` yo'q), `NODE_VERSION=22`.
+   `CHATBOT_API_URL` = backend manzili (oxirida `/` yo'q), `NODE_VERSION=22`,
+   `CHATBOT_API_KEY` (backenddagi bilan bir xil), `CLIENT_IP_HEADER=cf-connecting-ip`,
+   `NEXT_PUBLIC_SITE_URL` = saytning o'z manzili.
 3. Manzilni qo'lda yozmang — Render'dan nusxalang.
 4. Bepul xizmat 15 daqiqada uxlaydi. cron-job.org'dan har 10 daqiqada backend `/health/live`
    va sayt `/api/health` ni ping qiling. Bosh sahifani ping qilmang.

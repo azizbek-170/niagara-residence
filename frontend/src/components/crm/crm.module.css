@@ -319,3 +319,4 @@
   .nav button,
   .segmented button { min-height: 44px; }
 }
+.rowAction { margin-left: 12px; }

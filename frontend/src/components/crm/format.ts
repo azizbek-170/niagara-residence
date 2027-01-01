@@ -11,12 +11,12 @@ export const STAGE_LABEL: Record<Stage, string> = {
   won: "Sotildi",
   lost: "Bekor qilindi",
 };
-// Qo‘lda bajarsa bo‘ladigan o‘tishlar; yakuniy qaror serverda. "Sotildi" bu yerda yo‘q:
-// server uni faqat bron tasdiqlangandan keyin qabul qiladi, bu funksiya esa hali qurilmagan.
+// Qo‘lda bajarsa bo‘ladigan o‘tishlar; yakuniy qaror serverda. "Sotildi"ni server faqat
+// xonadon bron qilingan bo‘lsa qabul qiladi va xonadonni ham sotilgan deb belgilaydi.
 export const NEXT_STAGES: Record<Stage, Stage[]> = {
   new: ["contacted", "lost"],
   contacted: ["viewing", "lost"],
-  viewing: ["lost"],
+  viewing: ["won", "lost"],
   won: [],
   lost: [],
 };

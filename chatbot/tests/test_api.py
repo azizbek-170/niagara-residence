@@ -7,7 +7,7 @@ from shutil import copyfile
 import httpx
 import pytest
 from openpyxl import load_workbook
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from app.main import create_app
 from app.modules.faq.openrouter import openrouter_client
@@ -254,3 +254,15 @@ def test_profile_passes_provider_extensions_separately():
     }
     with pytest.raises(ValidationError):
         Parameters(max_tokens=32, max_completion_tokens=64)
+
+
+async def test_shared_key_is_required_when_set(settings):
+    keyed = settings.model_copy(
+        update={"chatbot_api_key": SecretStr("sir-kalit"), "requests_per_minute": 1}
+    )
+    async with running_client(keyed, catalog_reply) as client:
+        denied = await client.post("/api/ask", json=QUESTION)
+        allowed = await client.post("/api/ask", json=QUESTION, headers={"X-Api-Key": "sir-kalit"})
+
+    # A refused caller does not use up the limit.
+    assert [denied.status_code, allowed.status_code] == [401, 200]

@@ -228,5 +228,10 @@ export const crmApi = {
       method: "PATCH",
       body: JSON.stringify({ price_uzs: price, expected_price_uzs: expected }),
     }),
+  changeStatus: (id: number, next: Availability, expected: Availability) =>
+    authed<ServerApartment>(`/api/v1/crm/inventory/apartments/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ availability: next, expected_availability: expected }),
+    }),
   audit: () => authed<AuditRow[]>("/api/v1/crm/audit?limit=100"),
 };

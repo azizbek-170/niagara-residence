@@ -25,7 +25,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const visitor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  // CLIENT_IP_HEADER: ishonchli proxy qo‘yadigan sarlavha (Cloudflare ortida "cf-connecting-ip").
+  const trusted = process.env.CLIENT_IP_HEADER;
+  const visitor =
+    (trusted && request.headers.get(trusted)?.trim()) ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "local";
   if (!visitorAllowed(visitor)) {
     return Response.json(
       { error: "too_many_requests" },

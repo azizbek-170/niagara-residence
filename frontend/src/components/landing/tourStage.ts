@@ -3,7 +3,8 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createMaterials } from "./complexModel";
 import { PLANS } from "./FloorPlan";
-import { curtainMaterial, disposeFurniture, floorPlane, furnishRoom, Side } from "./furniture";
+import { disposeFurniture, floorPlane, furnishRoom, Side } from "./furniture";
+import { createDecor } from "./tourDecor";
 
 const HEIGHT = 3; // shift balandligi
 const EYE = 1.6;
@@ -99,6 +100,12 @@ export function createTour(
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
+  // Sahna qimirlamaydi: soya bir marta hisoblanadi, yurganda tezlikka ta’sir qilmaydi.
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   host.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xdbe7ef);
@@ -109,18 +116,17 @@ export function createTour(
   const environment = pmrem.fromScene(new RoomEnvironment(), 0.04);
   pmrem.dispose();
   scene.environment = environment.texture;
-  scene.environmentIntensity = 0.55;
-  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x8d7a66, 0.8));
+  scene.environmentIntensity = 0.45;
+  scene.add(new THREE.HemisphereLight(0xfff4e4, 0x8d7a66, 0.55));
 
   const m = createMaterials();
-  const paint = new THREE.MeshLambertMaterial({ color: 0xf1ece3 });
-  const ceiling = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x555350 });
-  const sky = new THREE.MeshBasicMaterial({ color: 0xbfdcf0 });
-  const green = new THREE.MeshBasicMaterial({ color: 0x8fb27a });
+  const decor = createDecor();
+  const { wall: paint, ceiling, trim } = decor.materials;
 
   const box = (material: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number) => {
     const item = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
     item.position.set(x, y, z);
+    item.castShadow = item.receiveShadow = true;
     scene.add(item);
     return item;
   };
@@ -132,7 +138,7 @@ export function createTour(
     const mid = (from + to) / 2;
     const [x, z, w, d] = line.axis === "x" ? [mid, line.at, length, WALL] : [line.at, mid, WALL, length];
     box(paint, w, HEIGHT, d, x, HEIGHT / 2, z);
-    box(m.white, w + 0.02, 0.09, d + 0.02, x, 0.045, z); // plintus
+    box(trim, w + 0.03, 0.14, d + 0.03, x, 0.07, z); // plintus
     solids.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2 });
   };
 
@@ -158,7 +164,7 @@ export function createTour(
       const along = line.axis === "x";
       box(paint, along ? DOOR : WALL, HEIGHT - DOOR_H, along ? WALL : DOOR, along ? mid : line.at, (HEIGHT + DOOR_H) / 2, along ? line.at : mid);
       for (const side of [gap.from, gap.to]) {
-        box(m.wood, along ? 0.07 : WALL + 0.04, DOOR_H, along ? WALL + 0.04 : 0.07, along ? side : line.at, DOOR_H / 2, along ? line.at : side);
+        box(trim, along ? 0.07 : WALL + 0.04, DOOR_H, along ? WALL + 0.04 : 0.07, along ? side : line.at, DOOR_H / 2, along ? line.at : side);
       }
     }
   }
@@ -171,11 +177,59 @@ export function createTour(
     const floor = floorPlane(room.label, w, d);
     floor.position.set(x, 0, z);
     scene.add(floor);
-    box(ceiling, w, 0.04, d, x, HEIGHT + 0.02, z);
-    box(m.gold, 0.5, 0.04, 0.5, x, HEIGHT - 0.03, z); // chiroq
-    const lamp = new THREE.PointLight(0xffdfae, 4, 7);
-    lamp.position.set(x, HEIGHT - 0.4, z);
-    scene.add(lamp);
+    box(ceiling, w, 0.04, d, x, HEIGHT + 0.02, z).castShadow = false;
+    decor.cornice(scene, x, z, w - WALL, d - WALL, HEIGHT);
+    const living = room.label === "Mehmonxona";
+    if (living || room.label === "Yotoqxona") decor.chandelier(scene, x, z, HEIGHT, living ? 0.36 : 0.26);
+    else decor.ceilingLamp(scene, x, z, HEIGHT);
+    const glow = new THREE.PointLight(0xffdfae, 1.6, 6);
+    glow.position.set(x, HEIGHT - 0.5, z);
+    scene.add(glow);
+    // Pastga qaragan chiroq mebeldan yumshoq soya tushiradi.
+    const lamp = new THREE.SpotLight(0xffe6c2, 14, 8, 1.25, 0.9);
+    lamp.position.set(x + w * 0.12, HEIGHT - 0.12, z + d * 0.08);
+    lamp.target.position.set(x, 0, z);
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(1024, 1024);
+    lamp.shadow.bias = -0.0004;
+    lamp.shadow.normalBias = 0.02;
+    lamp.shadow.radius = 4;
+    scene.add(lamp, lamp.target);
+
+    // Devor bezagi: hammomda kafel, qolgan xonalarda ramka. Eshik va derazaga tegmaydi.
+    const hasWindow = same(room.z1, bounds.z1);
+    {
+      const bath = room.label === "Hammom";
+      // Ramka eshikdan biroz uzoqda, kafel esa eshikkacha boradi.
+      const margin = bath ? 0 : 0.1;
+      const dress = bath ? decor.tiles : decor.moldings;
+      const sides = [
+        { axis: "x", at: room.z1, mid: x, length: w, turn: 0, px: x, pz: room.z1 + WALL / 2, flip: 1 },
+        { axis: "x", at: room.z2, mid: x, length: w, turn: Math.PI, px: x, pz: room.z2 - WALL / 2, flip: -1 },
+        { axis: "z", at: room.x1, mid: z, length: d, turn: Math.PI / 2, px: room.x1 + WALL / 2, pz: z, flip: -1 },
+        { axis: "z", at: room.x2, mid: z, length: d, turn: -Math.PI / 2, px: room.x2 - WALL / 2, pz: z, flip: 1 },
+      ];
+      sides.forEach((side, index) => {
+        if (index === 0 && hasWindow) return;
+        const wall = new THREE.Group();
+        wall.position.set(side.px, 0, side.pz);
+        wall.rotation.y = side.turn;
+        const half = side.length / 2 - (bath ? WALL / 2 : 0.12);
+        const gaps = doors
+          .filter((door) => door.axis === side.axis && same(door.at, side.at))
+          .map((door) => [(door.from - side.mid) * side.flip, (door.to - side.mid) * side.flip].sort((a, b) => a - b))
+          .concat(index === 1 && room === entrance ? [[(entrance.spawn.x - x) * -1 - DOOR / 2, (entrance.spawn.x - x) * -1 + DOOR / 2]] : [])
+          .sort((a, b) => a[0] - b[0]);
+        let start = -half;
+        for (const [from, to] of gaps) {
+          if (to <= -half || from >= half) continue;
+          dress(wall, start, from - margin);
+          start = to + margin;
+        }
+        dress(wall, start, half);
+        scene.add(wall);
+      });
+    }
 
     // Eshik bor devorlar: asosiy mebel ularning oldiga qo‘yilmaydi.
     const blocked = doors.flatMap((door): Side[] => {
@@ -190,27 +244,17 @@ export function createTour(
     if (room === entrance) blocked.push("s");
     const furniture = furnishRoom(room.label, w - WALL, d - WALL, blocked);
     furniture.position.set(x, 0, z);
+    furniture.traverse((node) => {
+      // Shaffof "soya" tekisliklari haqiqiy soya tashlamaydi.
+      if (node instanceof THREE.Mesh) {
+        node.castShadow = !(node.material instanceof THREE.MeshBasicMaterial);
+        node.receiveShadow = true;
+      }
+    });
     scene.add(furniture);
 
     // Derazalar 2D sxemadagidek old devorda.
-    if (same(room.z1, bounds.z1)) {
-      const width = w * 0.5;
-      const face = room.z1 + WALL / 2;
-      box(m.white, width + 0.16, 1.7, 0.04, x, 1.65, face + 0.01);
-      box(sky, width, 1.1, 0.02, x, 1.84, face + 0.035);
-      box(green, width, 0.42, 0.02, x, 1.08, face + 0.035);
-      box(m.white, 0.05, 1.54, 0.02, x, 1.62, face + 0.05);
-      box(m.white, width + 0.3, 0.06, 0.18, x, 0.82, face + 0.08);
-      // Parda
-      box(m.gold, width + 0.7, 0.03, 0.03, x, 2.58, face + 0.14);
-      for (const side of [-1, 1]) {
-        for (let fold = 0; fold < 4; fold++) {
-          const item = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 2.5, 10), curtainMaterial());
-          item.position.set(x + side * (width / 2 + 0.04 + fold * 0.07), 1.32, face + 0.14);
-          scene.add(item);
-        }
-      }
-    }
+    if (hasWindow) decor.window(scene, x, room.z1 + WALL / 2, Math.min(2, w * 0.55));
   });
   // Kirish eshigi.
   box(m.wood, DOOR, DOOR_H, 0.05, entrance.spawn.x, DOOR_H / 2, entrance.z2 - WALL / 2 - 0.02);
@@ -261,7 +305,8 @@ export function createTour(
     const dx = (room.x1 + room.x2) / 2 - room.spawn.x;
     const dz = (room.z1 + room.z2) / 2 - room.spawn.z;
     yaw = Math.atan2(-dx, -dz);
-    pitch = -0.2;
+    // Tor hammomda jihozlar pastda: qarash ham pastroqdan boshlanadi.
+    pitch = room.label === "Hammom" ? -0.55 : -0.06;
     request();
   };
 
@@ -321,7 +366,11 @@ export function createTour(
       scene.traverse((node) => {
         if (node instanceof THREE.Mesh) node.geometry.dispose();
       });
-      [...Object.values(m), paint, ceiling, sky, green].forEach((material) => material.dispose());
+      Object.values(m).forEach((material) => material.dispose());
+      decor.dispose();
+      scene.traverse((node) => {
+        if (node instanceof THREE.SpotLight) node.dispose();
+      });
       environment.dispose();
       disposeFurniture();
       renderer.dispose();

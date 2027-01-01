@@ -9,13 +9,42 @@ import s from "./crm.module.css";
 
 const TONE: Record<Availability, string> = { available: s.good, reserved: s.warning, sold: s.critical };
 
-export function Inventory({ canEdit }: { canEdit: boolean }) {
+// Serverdagi ruxsatlar bilan bir xil: sotuvchi bron qiladi va bekor qiladi, qolgani admin uchun.
+const ACTIONS: Record<Availability, { next: Availability; label: string; adminOnly?: boolean }[]> = {
+  available: [{ next: "reserved", label: "Bron qilish" }],
+  reserved: [
+    { next: "available", label: "Bronni bekor qilish" },
+    { next: "sold", label: "Sotildi", adminOnly: true },
+  ],
+  sold: [{ next: "available", label: "Sotuvni bekor qilish", adminOnly: true }],
+};
+
+export function Inventory({ canEdit, canBook }: { canEdit: boolean; canBook: boolean }) {
   const { data, setData, error, loading, reload } = useLoad(crmApi.apartments);
   const [block, setBlock] = useState(0);
   const [status, setStatus] = useState<Availability | "all">("all");
   const [editing, setEditing] = useState<{ item: ServerApartment; price: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState("");
+
+  // Sotuvga oid o‘zgarishlar tasdiqlashni so‘raydi.
+  const [pending, setPending] = useState<{ item: ServerApartment; next: Availability; label: string } | null>(null);
+
+  const changeStatus = async () => {
+    if (!pending || busy) return;
+    setBusy(true);
+    setSaveError("");
+    try {
+      const next = await crmApi.changeStatus(pending.item.id, pending.next, pending.item.availability);
+      setData((list) => list?.map((a) => (a.id === next.id ? next : a)) ?? null);
+    } catch (reason) {
+      setSaveError(errorText(reason));
+      reload();
+    } finally {
+      setPending(null);
+      setBusy(false);
+    }
+  };
 
   const rows = (data ?? []).filter(
     (a) => (block === 0 || a.block === block) && (status === "all" || a.availability === status),
@@ -74,6 +103,19 @@ export function Inventory({ canEdit }: { canEdit: boolean }) {
           {saveError || error}
         </p>
       )}
+      {pending && (
+        <div className={s.confirm} role="alertdialog" aria-label="Holatni o‘zgartirishni tasdiqlash">
+          <p>
+            №{pending.item.number}: {pending.label}?
+          </p>
+          <button type="button" className={s.primary} onClick={changeStatus} disabled={busy}>
+            Ha
+          </button>
+          <button type="button" className={s.button} onClick={() => setPending(null)}>
+            Yo‘q
+          </button>
+        </div>
+      )}
       {!data ? (
         !error && <p className={s.muted}>Yuklanmoqda…</p>
       ) : rows.length === 0 ? (
@@ -122,7 +164,7 @@ export function Inventory({ canEdit }: { canEdit: boolean }) {
                         {canEdit && a.availability === "available" && (
                           <button
                             type="button"
-                            className={s.link}
+                            className={`${s.link} ${s.rowAction}`}
                             aria-label={`№${a.number} narxini o‘zgartirish`}
                             onClick={() => {
                               setSaveError("");
@@ -138,6 +180,23 @@ export function Inventory({ canEdit }: { canEdit: boolean }) {
                   <td>
                     <span className={`${s.swatch} ${TONE[a.availability]}`} />
                     {STATUS_LABEL[a.availability]}
+                    {canBook &&
+                      ACTIONS[a.availability]
+                        .filter((action) => canEdit || !action.adminOnly)
+                        .map((action) => (
+                          <button
+                            key={action.next}
+                            type="button"
+                            className={`${s.link} ${s.rowAction}`}
+                            aria-label={`№${a.number}: ${action.label}`}
+                            onClick={() => {
+                              setSaveError("");
+                              setPending({ item: a, next: action.next, label: action.label });
+                            }}
+                          >
+                            {action.label}
+                          </button>
+                        ))}
                   </td>
                 </tr>
               ))}

@@ -19,23 +19,29 @@ function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D, random:
   return texture;
 }
 
+// Archasimon (herringbone) parket: taxtalar ikki yo‘nalishda navbatlashadi.
 const parquetTexture = () =>
   canvasTexture(512, (g, random) => {
-    const row = 64;
-    for (let y = 0; y < 512; y += row) {
-      for (let x = -random() * 200; x < 512; x += 220) {
-        g.fillStyle = `hsl(30 ${38 + random() * 10}% ${54 + random() * 12}%)`;
-        g.fillRect(x, y, 220, row);
-        g.strokeStyle = "rgba(90,55,25,.16)";
-        for (let i = 0; i < 7; i++) {
-          const line = y + random() * row;
-          g.beginPath();
-          g.moveTo(x, line);
-          g.bezierCurveTo(x + 70, line + 5, x + 140, line - 5, x + 220, line + 2);
-          g.stroke();
+    const u = 32; // taxta eni; uzunligi 4 ta en
+    g.fillStyle = "#9c744c";
+    g.fillRect(0, 0, 512, 512);
+    const tones = Array.from({ length: 64 }, () => `hsl(28 ${32 + random() * 8}% ${42 + random() * 9}%)`);
+    const plank = (x: number, y: number, w: number, h: number, tone: number) => {
+      for (const ox of [-512, 0, 512]) {
+        for (const oy of [-512, 0, 512]) {
+          g.fillStyle = tones[tone % tones.length];
+          g.fillRect(x + ox, y + oy, w, h);
+          g.strokeStyle = "rgba(70,45,22,.4)";
+          g.strokeRect(x + ox, y + oy, w, h);
         }
-        g.strokeStyle = "rgba(60,35,15,.45)";
-        g.strokeRect(x, y, 220, row);
+      }
+    };
+    for (let i = 0; i < 16; i++) {
+      for (let j = 0; j < 2; j++) {
+        const x = (i + j * 8) * u;
+        const y = i * u;
+        plank(x % 512, y % 512, 4 * u, u, i * 5 + j * 11);
+        plank((x + 4 * u) % 512, (y - 3 * u + 512) % 512, u, 4 * u, i * 7 + j * 3 + 1);
       }
     }
   });
@@ -58,9 +64,9 @@ const tileTexture = (color: string) => () =>
 
 const rugTexture = () =>
   canvasTexture(256, (g, random) => {
-    g.fillStyle = "#6d1f38";
+    g.fillStyle = "#d8cfbd";
     g.fillRect(0, 0, 256, 256);
-    g.strokeStyle = "#d0ad6b";
+    g.strokeStyle = "#a2957c";
     for (const [inset, width] of [[12, 6], [28, 2]]) {
       g.lineWidth = width;
       g.strokeRect(inset, inset, 256 - 2 * inset, 256 - 2 * inset);
@@ -76,7 +82,7 @@ const rugTexture = () =>
       g.stroke();
     }
     for (let i = 0; i < 2500; i++) {
-      g.fillStyle = `rgba(255,235,210,${random() * 0.09})`;
+      g.fillStyle = `rgba(110,95,70,${random() * 0.12})`;
       g.fillRect(random() * 256, random() * 256, 2, 2);
     }
   });
@@ -134,22 +140,24 @@ function createSet() {
     tile: std(0xffffff, 0.3, { map: texture(tileTexture("#e9e4da")) }),
     bathTile: std(0xffffff, 0.2, { map: texture(tileTexture("#cfdfe3")) }),
     rug: std(0xffffff, 0.95, { map: texture(rugTexture) }),
-    sofa: std(0x8f8578, 0.95, { map: weave }),
-    cushion: std(0x7a2b43, 0.95, { map: weave }),
-    accent: std(0xd0ad6b, 0.9, { map: weave }),
+    sofa: std(0x858c70, 0.88),
+    cushion: std(0xd9c3b0, 0.95, { map: weave }),
+    accent: std(0xc2ac85, 0.9, { map: weave }),
     linen: std(0xf7f4ee, 0.95, { map: weave }),
-    blanket: std(0x55718c, 0.95, { map: weave }),
+    blanket: std(0x9aa189, 0.95, { map: weave }),
     curtain: std(0xd8c3a5, 0.95, { map: weave, side: THREE.DoubleSide }),
-    wood: std(0x9a6b43, 0.5),
+    wood: std(0xa57c55, 0.5),
     darkWood: std(0x4d3426, 0.45),
     white: std(0xf6f4ef, 0.35),
     stone: std(0x3d3b3a, 0.2),
+    marble: std(0xf1ede6, 0.12),
+    cabinet: std(0xaeb39c, 0.45),
     black: std(0x17181a, 0.25, { metalness: 0.3 }),
     screen: std(0x0d1117, 0.08, { metalness: 0.6 }),
     steel: std(0xc3c7cb, 0.28, { metalness: 0.85 }),
     brass: std(0xc9a35f, 0.3, { metalness: 0.85 }),
     mirror: std(0xdfe8ee, 0.04, { metalness: 1 }),
-    water: std(0x7fc0d8, 0.05, { metalness: 0.2 }),
+    water: std(0xcfe6ea, 0.05, { metalness: 0.2 }),
     leaf: std(0x4f7d3c, 0.8),
     pot: std(0xb7674a, 0.8),
     glow: std(0xfff1cf, 0.6, { emissive: 0xffd58a, emissiveIntensity: 0.9 }),
@@ -240,19 +248,33 @@ function living({ box, cylinder, ball, shadow, legs, plant, put }: Kit, w: numbe
     box(side < 0 ? "cushion" : "accent", [0.4, 0.36, 0.14], [side * (sw / 2 - 0.42), 0.46, sz + 0.04], 0.07).rotation.z =
       side * 0.18;
   }
-  // Kofe stoli
-  const tz = sz - 1.05;
-  shadow(1, 0.6, 0, tz);
-  legs("black", 0.85, 0.4, 0.36, 0, tz);
-  box("wood", [1.05, 0.06, 0.58], [0, 0.36, tz], 0.025);
-  box("cushion", [0.26, 0.04, 0.19], [-0.22, 0.42, tz]);
-  cylinder("white", 0.07, 0.05, 0.16, [0.25, 0.42, tz]);
-  ball("leaf", 0.09, [0.25, 0.66, tz]);
+  // Yumaloq marmar kofe stoli, jez oyoqlarda
+  const tz = sz - 1.1;
+  shadow(0.9, 0.9, 0, tz);
+  for (const [r, y] of [[0.4, 0.03], [0.43, 0.38]]) {
+    put(new THREE.TorusGeometry(r, 0.012, 8, 48).rotateX(Math.PI / 2), "brass", [0, y, tz]);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    cylinder("brass", 0.012, 0.012, 0.38, [Math.cos(a) * 0.41, 0.02, tz + Math.sin(a) * 0.41]);
+  }
+  cylinder("marble", 0.46, 0.46, 0.035, [0, 0.39, tz]);
+  box("cabinet", [0.24, 0.035, 0.18], [-0.18, 0.425, tz]);
+  // Vaza va zaytun shoxlari
+  cylinder("darkWood", 0.055, 0.075, 0.2, [0.14, 0.425, tz]);
+  for (let i = 0; i < 90; i++) {
+    const a = i * 2.4;
+    const r = 0.02 + (i % 9) * 0.017;
+    const leaf = ball("leaf", 0.022, [0.14 + Math.cos(a) * r, 0.64 + (i % 13) * 0.022, tz + Math.sin(a) * r]);
+    leaf.scale.set(0.45, 1.3, 0.25);
+    leaf.rotation.set(Math.sin(a) * 0.8, a, Math.cos(a) * 0.8);
+  }
   // Televizor va tumba
   const fz = -d / 2 + 0.28;
   const tw = Math.min(1.9, w - 0.8);
   shadow(tw, 0.45, 0, fz);
-  box("darkWood", [tw, 0.36, 0.42], [0, 0.12, fz]);
+  box("cabinet", [tw, 0.42, 0.42], [0, 0.08, fz]);
+  box("marble", [tw + 0.03, 0.025, 0.44], [0, 0.5, fz], 0.006);
   for (const x of [-1, 0, 1]) box("brass", [0.14, 0.015, 0.015], [(x * tw) / 3, 0.33, fz + 0.22], 0.005);
   box("black", [Math.min(1.35, tw), 0.76, 0.045], [0, 0.78, fz - 0.12], 0.008);
   box("screen", [Math.min(1.29, tw - 0.06), 0.7, 0.01], [0, 0.81, fz - 0.092], 0.002);
@@ -262,6 +284,12 @@ function living({ box, cylinder, ball, shadow, legs, plant, put }: Kit, w: numbe
   cylinder("brass", 0.014, 0.014, 1.45, [lx, 0, back - 0.3]);
   cylinder("glow", 0.14, 0.22, 0.28, [lx, 1.38, back - 0.3]);
   if (w > 3) plant(w / 2 - 0.3, back - 0.3);
+  // Surat ikki yonida devor chiroqlari
+  for (const side of [-1, 1]) {
+    const x = side * Math.min(0.85, w / 2 - 0.25);
+    box("brass", [0.05, 0.22, 0.03], [x, 1.4, back - 0.09], 0.008);
+    cylinder("glow", 0.05, 0.075, 0.13, [x, 1.6, back - 0.15]);
+  }
   // Devordagi surat
   box("brass", [1.06, 0.66, 0.03], [0, 1.22, back - 0.09], 0.005);
   box("picture", [1, 0.6, 0.01], [0, 1.25, back - 0.11], 0.002);
@@ -277,14 +305,14 @@ function kitchen({ box, cylinder, ball, shadow, legs, put }: Kit, w: number, d: 
   const step = run / units;
   shadow(run, 0.62, x0, cz);
   box("darkWood", [run, 0.1, 0.52], [x0, 0, cz + 0.03]);
-  box("white", [run, 0.76, 0.58], [x0, 0.1, cz], 0.012);
-  box("stone", [run + 0.02, 0.05, 0.62], [x0, 0.86, cz - 0.01], 0.008);
+  box("cabinet", [run, 0.76, 0.58], [x0, 0.1, cz], 0.012);
+  box("marble", [run + 0.02, 0.05, 0.62], [x0, 0.86, cz - 0.01], 0.008);
   box("bathTile", [run, 0.55, 0.02], [x0, 0.91, back - 0.08], 0.002);
   for (let i = 0; i < units; i++) {
     const x = x0 - run / 2 + step * (i + 0.5);
-    box("white", [step - 0.02, 0.7, 0.02], [x, 0.13, cz - 0.295], 0.006);
+    box("cabinet", [step - 0.02, 0.7, 0.02], [x, 0.13, cz - 0.295], 0.006);
     box("steel", [0.14, 0.015, 0.02], [x, 0.74, cz - 0.32], 0.005);
-    box("wood", [step - 0.015, 0.62, 0.34], [x, 1.48, back - 0.23], 0.008);
+    box("cabinet", [step - 0.015, 0.62, 0.34], [x, 1.48, back - 0.23], 0.008);
     box("brass", [0.015, 0.14, 0.02], [x + step / 2 - 0.07, 1.52, back - 0.41], 0.005);
   }
   // Plita, duxovka va yuvgich

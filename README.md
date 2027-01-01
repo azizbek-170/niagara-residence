@@ -66,6 +66,15 @@ uv run python -m crm.demo serve
 API — http://127.0.0.1:8001. Demo loginlar va parol `.demo-login.txt` fayliga yoziladi
 (git'ga tushmaydi).
 
+CRM paneli saytning `/crm` manzilida ochiladi.
+
+**Bron va sotuv.** «Xonadonlar» bo'limida sotuvchi xonadonni bron qiladi yoki bronni bekor qiladi.
+Bron qilingan xonadonning arizasini «Sotildi»ga o'tkazsa, xonadon ham sotilgan bo'ladi. Arizasiz
+sotuvni belgilash va sotuvni bekor qilish faqat admin uchun.
+
+**Telegram xabari.** `TELEGRAM_BOT_TOKEN` va `TELEGRAM_CHAT_ID` to'ldirilsa, har bir yangi arizada
+mijoz ismi va telefoni shu chatga yuboriladi.
+
 Bo'sh haqiqiy baza uchun: `uv run alembic upgrade head`, keyin `uv run python -m crm.bootstrap`
 (kompaniyaning birinchi adminini so'rab yaratadi).
 
@@ -92,6 +101,9 @@ uv run pytest tests -q
 
 Render'ga joylash qadamlari (CRM, chatbot, sayt): [chatbot/README.md](chatbot/README.md#renderga-joylash).
 Kalit va parollar faqat `.env` va Render Environment'da saqlanadi.
+
+Har bir `push` va pull request'da GitHub Actions shu tekshiruvlarni ishga tushiradi
+(`.github/workflows/ci.yml`).
 
 ## Ommaga chiqarishdan oldin
 

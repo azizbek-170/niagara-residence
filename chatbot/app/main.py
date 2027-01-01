@@ -25,6 +25,7 @@ def create_app(settings: Settings | None = None, *, sdk: AsyncOpenAI | None = No
         async with sdk_client as client:
             chat = OpenRouterChat(client, config.openrouter_model, parameters)
             app.state.faq = AskFaq(excel_path, chat)
+            app.state.api_key = config.chatbot_api_key.get_secret_value()
             app.state.limits = (
                 RateLimit(config.requests_per_minute, 60),
                 RateLimit(config.requests_per_day, 86_400),

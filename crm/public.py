@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Query, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Path, Query, Request
 from sqlmodel import func, select
 
+from . import notify
 from .db import SessionDep
 from .models import Apartment, Company, Complex, Lead
 from .ratelimit import client_ip, limit
@@ -63,9 +64,16 @@ def complexes(slug: str, session: SessionDep):
 
 
 @router.post("/arizalar", response_model=LeadReceipt, status_code=201)
-def submit(slug: str, data: LeadCreate, session: SessionDep, request: Request):
+def submit(
+    slug: str,
+    data: LeadCreate,
+    session: SessionDep,
+    request: Request,
+    background: BackgroundTasks,
+):
     limit(f"lead:{client_ip(request)}", 10, 600)
     tenant = company_id(session, slug)
+    about = "Umumiy savol"
     if data.apartment_id is not None:
         apartment = session.exec(
             select(Apartment).where(
@@ -76,6 +84,7 @@ def submit(slug: str, data: LeadCreate, session: SessionDep, request: Request):
             raise HTTPException(404, "Xonadon topilmadi")
         if apartment.availability != "available":
             raise HTTPException(409, "Xonadon mavjud emas")
+        about = f"Xonadon №{apartment.number}"
     # Identical requests wait for each other, so a double click makes one lead.
     key = f"{tenant}:{data.apartment_id}:{data.phone}"
     session.exec(select(func.pg_advisory_xact_lock(func.hashtext(key))))
@@ -94,4 +103,5 @@ def submit(slug: str, data: LeadCreate, session: SessionDep, request: Request):
     session.add(lead)
     session.commit()
     session.refresh(lead)
+    background.add_task(notify.new_lead, lead.id, lead.full_name, lead.phone, about)
     return lead

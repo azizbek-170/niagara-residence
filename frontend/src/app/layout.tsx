@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { SITE_URL } from "../shared/site-url";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,9 +13,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const title = "Niagara Residence — Yangibozorda yangi xonadonlar";
+const description =
+  "Niagara Residence turar joy majmuasi: xonadon tanlash, 3D maket, narxlar va bo‘lib to‘lash kalkulyatori.";
+
 export const metadata: Metadata = {
-  title: "Niagara Residence",
-  description: "Niagara Residence: xonadon tanlash va sotuv CRM tizimi",
+  metadataBase: new URL(SITE_URL),
+  title,
+  description,
+  openGraph: {
+    title,
+    description,
+    type: "website",
+    locale: "uz_UZ",
+    images: ["/niagara/fasad.webp"],
+  },
 };
 
 export default function RootLayout({

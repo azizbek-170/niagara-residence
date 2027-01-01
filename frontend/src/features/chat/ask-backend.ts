@@ -47,7 +47,10 @@ export async function askBackend(
     const base = process.env.CHATBOT_API_URL || DEFAULT_BACKEND;
     const response = await fetch(new URL("/api/ask", base), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(process.env.CHATBOT_API_KEY ? { "X-Api-Key": process.env.CHATBOT_API_KEY } : {}),
+      },
       body: JSON.stringify({ question, history }),
       cache: "no-store",
       signal: AbortSignal.any([requestSignal, deadline]),

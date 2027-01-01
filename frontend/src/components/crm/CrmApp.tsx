@@ -103,7 +103,10 @@ export default function CrmApp({ onExit }: { onExit: () => void }) {
           <main className={s.main}>
             {tab === "dashboard" && <Dashboard />}
             {tab === "leads" && <Kanban canWrite={me.permissions.includes("leads:write")} />}
-            {tab === "apartments" && <Inventory canEdit={me.permissions.includes("inventory:write")} />}
+            {tab === "apartments" && <Inventory
+                canEdit={me.permissions.includes("inventory:write")}
+                canBook={me.permissions.includes("leads:write")}
+              />}
             {tab === "audit" && <AuditLog />}
           </main>
         </div>

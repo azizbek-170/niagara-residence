@@ -1,9 +1,14 @@
 """Tests run against their own ``crm_test`` database, which they empty each time."""
 
+import os
+
 import pytest
 
 from crm import demo
 
+# A developer's .env must not send real Telegram messages or change the limits under test.
+os.environ["TELEGRAM_BOT_TOKEN"] = ""
+os.environ["CLIENT_IP_HEADER"] = ""
 demo.use_database("crm_test")  # must happen before the application builds its engine
 demo.migrate()
 

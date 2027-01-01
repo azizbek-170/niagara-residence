@@ -9,6 +9,9 @@ import s from "./crm.module.css";
 const ACTIONS: Record<string, string> = {
   "lead.note": "Ichki eslatma qo‘shildi",
   "apartment.price_changed": "Xonadon narxi o‘zgartirildi",
+  "apartment.status.available": "Xonadon bo‘shatildi",
+  "apartment.status.reserved": "Xonadon bron qilindi",
+  "apartment.status.sold": "Xonadon sotildi",
   "apartment.created": "Xonadon qo‘shildi",
   "apartment.updated": "Xonadon tahrirlandi",
   "apartment.deleted": "Xonadon o‘chirildi",

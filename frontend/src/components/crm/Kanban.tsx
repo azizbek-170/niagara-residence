@@ -15,15 +15,18 @@ export function Kanban({ canWrite }: { canWrite: boolean }) {
   const [saving, setSaving] = useState<number[]>([]);
   const [notice, setNotice] = useState("");
   const [openId, setOpenId] = useState<number | null>(null);
-  const [losing, setLosing] = useState<Lead | null>(null);
+  // Yakuniy bosqich: tasdiqlash kutilayotgan ariza.
+  const [closing, setClosing] = useState<{ lead: Lead; stage: "won" | "lost" } | null>(null);
 
   const replace = (next: Lead) => setLeads((list) => list?.map((l) => (l.id === next.id ? next : l)) ?? null);
 
   // Karta darhol ko‘chadi; server rad etsa joyiga qaytadi.
   const move = async (lead: Lead, stage: Stage, confirmed = false) => {
     if (lead.stage === stage || saving.includes(lead.id)) return;
-    // Bekor qilingan arizani qaytarib bo‘lmaydi, shuning uchun so‘raymiz.
-    if (stage === "lost" && !confirmed) return setLosing(lead);
+    // Yakunlangan arizani qaytarib bo‘lmaydi, shuning uchun so‘raymiz.
+    if ((stage === "won" || stage === "lost") && !confirmed && NEXT_STAGES[lead.stage].includes(stage)) {
+      return setClosing({ lead, stage });
+    }
     setNotice("");
     setSaving((ids) => [...ids, lead.id]);
     replace({ ...lead, stage });
@@ -66,21 +69,26 @@ export function Kanban({ canWrite }: { canWrite: boolean }) {
           {notice || error}
         </p>
       )}
-      {losing && (
-        <div className={s.confirm} role="alertdialog" aria-label="Bekor qilishni tasdiqlash">
-          <p>{losing.full_name} arizasi bekor qilinsinmi? Uni keyin qaytarib bo‘lmaydi.</p>
+      {closing && (
+        <div className={s.confirm} role="alertdialog" aria-label="Arizani yakunlashni tasdiqlash">
+          <p>
+            {closing.stage === "won"
+              ? `${closing.lead.full_name}: sotuv yakunlansinmi? Xonadon sotilgan deb belgilanadi.`
+              : `${closing.lead.full_name} arizasi bekor qilinsinmi?`}{" "}
+            Arizani keyin qaytarib bo‘lmaydi.
+          </p>
           <button
             type="button"
             className={s.primary}
             onClick={() => {
-              const lead = losing;
-              setLosing(null);
-              void move(lead, "lost", true);
+              const { lead, stage } = closing;
+              setClosing(null);
+              void move(lead, stage, true);
             }}
           >
-            Ha, bekor qilinsin
+            Ha
           </button>
-          <button type="button" className={s.button} onClick={() => setLosing(null)}>
+          <button type="button" className={s.button} onClick={() => setClosing(null)}>
             Yo‘q
           </button>
         </div>
@@ -119,9 +127,7 @@ export function Kanban({ canWrite }: { canWrite: boolean }) {
                   <h2>
                     {STAGE_LABEL[stage]} <span>{items.length}</span>
                   </h2>
-                  {stage === "won" && (
-                    <p className={s.muted}>Bron tasdiqlash bo‘limi hali yo‘q, shuning uchun qo‘lda o‘tkazilmaydi.</p>
-                  )}
+                  {stage === "won" && <p className={s.muted}>Avval xonadon bron qilingan bo‘lishi kerak.</p>}
                   {items.length === 0 && <p className={s.muted}>Bo‘sh</p>}
                   {items.map((lead) => (
                     <article
@@ -184,7 +190,7 @@ export function Kanban({ canWrite }: { canWrite: boolean }) {
           busy={saving.includes(opened.id)}
           error={notice}
           onMove={(stage) => {
-            if (stage === "lost") {
+            if (stage === "won" || stage === "lost") {
               // Tasdiqlash oynasi karta ortida qolmasligi uchun avval kartani yopamiz.
               setOpenId(null);
             }

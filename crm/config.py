@@ -10,6 +10,12 @@ class Settings(BaseSettings):
     environment: str = "development"
     jwt_secret: SecretStr
     access_minutes: int = 15
+    # Both empty: no message about new leads is sent.
+    telegram_bot_token: SecretStr = SecretStr("")
+    telegram_chat_id: str = ""
+    # Header in which a trusted proxy puts the visitor's address ("cf-connecting-ip" behind
+    # Cloudflare). Leave empty without a proxy: a visitor could set the header themselves.
+    client_ip_header: str = ""
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @model_validator(mode="after")

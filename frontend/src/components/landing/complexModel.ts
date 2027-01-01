@@ -34,6 +34,7 @@ export function createMaterials() {
   return {
     wall: flat(0xf3f1ec),
     trim: flat(0xfffdf9),
+    sage: flat(0xa7ae97),
     base: flat(0xd5cdbf),
     iron: flat(0x25272b),
     slate: flat(0x3b3331),
@@ -507,14 +508,35 @@ export function buildInterior(rooms: number, unit: number, m: Materials): Interi
     if (horizontal && Math.abs(Math.abs(z1) - depth / 2) < 0.03) normal = new THREE.Vector3(0, 0, Math.sign(z1));
     if (!horizontal && Math.abs(Math.abs(x1) - width / 2) < 0.03) normal = new THREE.Vector3(Math.sign(x1), 0, 0);
     const thickness = normal ? 0.11 : 0.07;
-    const height = normal ? 0.8 : 0.55;
+    const height = normal ? 1.05 : 0.8;
     const length = (horizontal ? Math.abs(x2 - x1) : Math.abs(z2 - z1)) + thickness;
     const geometry = new THREE.BoxGeometry(
       horizontal ? length : thickness,
       height,
       horizontal ? thickness : length,
     ).translate(0, height / 2, 0);
-    const item = mesh(group, geometry, normal ? m.trim : m.wall, (x1 + x2) / 2, 0.07, (z1 + z2) / 2, false);
+    const item = mesh(group, geometry, m.sage, (x1 + x2) / 2, 0.07, (z1 + z2) / 2, false);
+    // Ichki ko‘rinishdagidek: oq ramkali panellar, plintus va devor ustidagi oq hoshiya.
+    // Ular devorning bolasi: tashqi devor pasaytirilsa, bezak ham birga pasayadi.
+    const trim = (along: number, y: number, side: number, w: number, h: number, t: number) => {
+      const across = (side * thickness) / 2;
+      box(item, m.trim, [horizontal ? w : t, h, horizontal ? t : w, horizontal ? along : across, y, horizontal ? across : along], false);
+    };
+    trim(0, height + 0.012, 0, length, 0.024, thickness + 0.012);
+    // Tashqi devorning faqat ichki yuzasi bezaladi.
+    const inner = normal ? [-(horizontal ? normal.z : normal.x)] : [-1, 1];
+    const count = Math.max(1, Math.round(length / 0.9));
+    const step = length / count;
+    for (const side of inner) {
+      trim(0, 0.045, side, length, 0.09, 0.02);
+      for (let i = 0; i < count; i++) {
+        const mid = -length / 2 + step * (i + 0.5);
+        const half = step / 2 - 0.09;
+        if (half < 0.06) continue;
+        for (const y of [0.17, height - 0.11]) trim(mid, y, side, half * 2, 0.022, 0.016);
+        for (const end of [-half, half]) trim(mid + end, (0.17 + height - 0.11) / 2, side, 0.022, height - 0.28, 0.016);
+      }
+    }
     if (normal) walls.push({ mesh: item, normal });
   };
 
